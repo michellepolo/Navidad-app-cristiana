@@ -1,0 +1,10 @@
+{
+  "name": "Camino a Belén: 24 días para descubrir a Jesús",
+  "short_name": "Camino a Belén",
+  "lang": "es",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0c1533",
+  "theme_color": "#0c1533",
+  "icons": [{ "src": "img/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

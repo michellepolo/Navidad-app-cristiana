@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Camino a Belén: 24 días para descubrir a Jesús</title>
+  <meta name="description" content="Un calendario de Adviento para familias con niños de 3 a 8 años: cada día se enciende una estrella con una historia breve de la Biblia, una pregunta para conversar y una actividad.">
+  <meta name="theme-color" content="#0c1533">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100&display=swap">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-cielo" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0c1533"/><stop offset=".6" stop-color="#1c2c5e"/><stop offset="1" stop-color="#2e4377"/>
+      </linearGradient>
+      <linearGradient id="g-alba" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#26397a"/><stop offset=".42" stop-color="#6f6f9e"/><stop offset=".72" stop-color="#d9a782"/><stop offset="1" stop-color="#f3d48a"/>
+      </linearGradient>
+      <linearGradient id="g-interior" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2e2230"/><stop offset="1" stop-color="#5e4230"/>
+      </linearGradient>
+      <radialGradient id="g-halo">
+        <stop offset="0" stop-color="#f3d48a" stop-opacity=".75"/><stop offset=".45" stop-color="#e3ad45" stop-opacity=".22"/><stop offset="1" stop-color="#e3ad45" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="g-halo-suave">
+        <stop offset="0" stop-color="#f6ecd6" stop-opacity=".26"/><stop offset="1" stop-color="#f6ecd6" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="g-calido">
+        <stop offset="0" stop-color="#f3d48a" stop-opacity=".7"/><stop offset=".5" stop-color="#e3ad45" stop-opacity=".2"/><stop offset="1" stop-color="#e3ad45" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="g-gloria" cx=".5" cy=".32" r=".85">
+        <stop offset="0" stop-color="#fbe7b0"/><stop offset=".32" stop-color="#cfa75e"/><stop offset=".68" stop-color="#2b3d73"/><stop offset="1" stop-color="#14204a"/>
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <div class="cielo" aria-hidden="true"><div class="cielo-estrellas"></div><div class="fugaz"></div></div>
+
+  <a class="saltar" href="#principal">Saltar al contenido</a>
+
+  <header class="barra">
+    <a class="marca" href="#camino" aria-label="Camino a Belén, inicio">
+      <span class="marca-estrella" aria-hidden="true"></span>
+      <span aria-hidden="true">Camino a Bel<span class="e-estrella">e</span>n</span>
+    </a>
+    <div class="barra-acciones">
+      <p class="contador" id="contador"></p>
+      <button class="btn-icono btn-icono--noche" id="btn-sonido" type="button" aria-pressed="true" aria-label="Sonidos"></button>
+    </div>
+  </header>
+
+  <main id="principal" tabindex="-1">
+    <section id="vista-camino" class="vista" aria-labelledby="titulo-camino">
+      <h1 class="sr" id="titulo-camino">El camino de las 24 estrellas</h1>
+      <div class="mapa" id="mapa"></div>
+      <ul class="leyenda" aria-label="Qué significa cada estrella">
+        <li><span class="mini mini--bloqueada" aria-hidden="true"></span>Todavía no llega su día</li>
+        <li><span class="mini mini--lista" aria-hidden="true"></span>Lista para abrir</li>
+        <li><span class="mini mini--hecha" aria-hidden="true"></span>Completada</li>
+      </ul>
+    </section>
+    <section id="vista-imprimibles" class="vista" aria-labelledby="titulo-imprimibles" hidden></section>
+    <section id="vista-familia" class="vista" aria-labelledby="titulo-familia" hidden></section>
+  </main>
+
+  <div class="guia" id="guia" aria-live="polite"></div>
+
+  <nav class="pestanas" aria-label="Secciones">
+    <a href="#camino" data-vista="camino"></a>
+    <a href="#imprimibles" data-vista="imprimibles"></a>
+    <a href="#familia" data-vista="familia"></a>
+  </nav>
+
+  <dialog id="dlg-dia" class="hoja-dia" aria-labelledby="dia-titulo"></dialog>
+  <dialog id="dlg-celebracion" class="celebracion" aria-label="Celebración del nacimiento de Jesús"></dialog>
+  <dialog id="dlg-bienvenida" class="bienvenida" aria-labelledby="bv-titulo"></dialog>
+
+  <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+  <div id="zona-impresion"></div>
+
+  <script src="js/contenido.js" defer></script>
+  <script src="js/ilustraciones.js" defer></script>
+  <script src="js/imprimibles.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

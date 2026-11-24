@@ -1,0 +1,108 @@
+# Camino a Belén: 24 días para descubrir a Jesús
+
+Calendario de Adviento interactivo para familias con niños de 3 a 8 años. Cada día de diciembre se enciende una estrella en el camino de Nazaret a Belén. Al tocarla, la familia lee una historia breve de la Biblia, conversa con una pregunta sencilla, hace una actividad y ora. Son de 3 a 5 minutos al día.
+
+El 24 de diciembre se abre una celebración especial del nacimiento de Jesús con el mensaje **"Jesus is the reason for the season"** (Jesús es la razón de la Navidad).
+
+## Cómo abrirla
+
+No necesita instalar nada ni encender un servidor.
+
+1. Abre la carpeta del proyecto.
+2. Haz doble clic en `index.html`.
+
+Funciona en el navegador del celular, la tableta o la computadora. Las fuentes vienen de Google Fonts; sin internet, la app sigue funcionando con fuentes del sistema.
+
+## Qué incluye
+
+- **El camino**: un mapa ilustrado con 24 estrellas. La estrella del día late; las completadas brillan y el camino dorado avanza con un farolito.
+- **Cada día**: historia (paráfrasis de la Biblia con su referencia y un enlace para leerla en BibleGateway), una idea para pensar, una pregunta para conversar, una actividad, una oración corta y un espacio para guardar lo que dijo cada niño ("Nuestro tesoro").
+- **Día 24**: un cuento de 5 páginas con Lucas 2, la página "Jesus is the reason for the season" con lluvia de estrellas, y un cierre con el cielo de la familia.
+- **Después del 24**: dos estrellas extra, los pastores (Lucas 2:17–20) y los sabios (Mateo 2:1–11).
+- **Para imprimir**: 12 hojas (calendario de estrellas, páginas para colorear, corona, cupones de bondad, frasco de gratitud, tarjetas "Dios con nosotros", laberinto, adorno de estrella y certificado con el nombre de la familia).
+- **Familia**: nombre de la familia, modo del calendario, sonidos, movimiento reducido, letra grande, versión de la Biblia para los enlaces (NVI, RVR1960, NTV o TLA), copia del progreso (exportar e importar) y borrar todo.
+- **Escuchar**: cada día se puede leer en voz alta con la voz en español del dispositivo.
+
+## Cómo se guarda el progreso
+
+Todo queda en el navegador (`localStorage`, clave `camino-a-belen:v1`). No hay cuentas ni servidores, y nada sale del dispositivo. Para pasar el progreso a otro teléfono, usen **Familia → Descargar copia** y luego **Recuperar copia** en el otro.
+
+Si se borran los datos del navegador, se pierde el progreso. Por eso conviene guardar una copia de vez en cuando.
+
+## Cuándo se abre cada estrella
+
+- **Del 1 al 24 de diciembre** (modo normal): la estrella N se enciende el N de diciembre. Los días que ya pasaron quedan abiertos para ponerse al día. De enero a junio todo queda abierto para repasar; de julio a noviembre se muestra una cuenta regresiva con la opción "Empezar hoy".
+- **Empezar hoy**: una estrella por día a partir de la fecha elegida.
+- **Vista previa para adultos** (en Familia): abre todas las estrellas para revisar el contenido antes. Pide resolver una suma para que los niños no se adelanten.
+
+### Probar otra fecha
+
+Agrega `?hoy=AAAA-MM-DD` al final de la dirección. Por ejemplo:
+
+```text
+index.html?hoy=2026-12-24
+```
+
+## Principios del contenido
+
+1. **No se inventan hechos bíblicos.** Los 24 días no son 24 acontecimientos distintos. Recorren los relatos de Lucas 1–2 y Mateo 1–2, con algunos días de reflexión sobre la misma historia (por ejemplo, Lucas 1:78–79 y Juan 3:16).
+2. **Las historias son paráfrasis.** Cada una está marcada como "Relato de la Biblia, contado con palabras sencillas" y trae la referencia exacta para leer el texto completo.
+3. **Lo imaginativo se distingue.** Las ilustraciones llevan la etiqueta "Ilustración imaginada", y las actividades, preguntas y oraciones aparecen como sugerencias para la familia, no como texto bíblico.
+4. **Notas "¿Lo dice la Biblia?"** aclaran detalles de la tradición que el texto no menciona: el burrito, el posadero, el establo, los animales en el pesebre, las alas de los ángeles, la fecha del 25 de diciembre y que la Biblia no dice que los sabios fueran tres ni reyes.
+
+### Los 24 días
+
+| Día | Título | Referencia | Actividad |
+| --- | --- | --- | --- |
+| 1 | Dios hizo una promesa | Mateo 1:1; Lucas 1:68–73 | Colorear |
+| 2 | Dios escucha | Lucas 1:5–13 | Orar |
+| 3 | Zacarías se quedó sin palabras | Lucas 1:18–22 | Jugar |
+| 4 | Un ángel visita a María | Lucas 1:26–31 | Colorear |
+| 5 | Un Rey para siempre | Lucas 1:32–33 | Manualidad |
+| 6 | Nada es imposible para Dios | Lucas 1:34–37 | Dibujar |
+| 7 | María dijo que sí | Lucas 1:38 | Acto de bondad |
+| 8 | Una visita especial | Lucas 1:39–42 | Acto de bondad |
+| 9 | ¡Saltó de alegría! | Lucas 1:41–44 | Cantar |
+| 10 | La canción de María | Lucas 1:46–49 | Cantar |
+| 11 | Dios cuida a los pequeños | Lucas 1:52–53 | Acto de bondad |
+| 12 | ¡Nació Juan! | Lucas 1:57–58 | Agradecer |
+| 13 | Su nombre es Juan | Lucas 1:59–64 | Dibujar |
+| 14 | Preparar el camino | Lucas 1:76 | Acto de bondad |
+| 15 | José tuvo un sueño | Mateo 1:18–20 | Dibujar |
+| 16 | Jesús, el que salva | Mateo 1:21 | Acto de bondad |
+| 17 | Emanuel: Dios con nosotros | Mateo 1:22–23 | Manualidad |
+| 18 | José obedeció | Mateo 1:24–25 | Jugar |
+| 19 | Rumbo a Belén | Lucas 2:1–5 | Jugar |
+| 20 | Belén, pequeña y especial | Mateo 2:5–6; Miqueas 5:2 | Colorear |
+| 21 | Una luz en la noche | Lucas 1:78–79 | Agradecer |
+| 22 | No había lugar | Lucas 2:6–7 | Acto de bondad |
+| 23 | Dios nos amó tanto | Juan 3:16 | Manualidad |
+| 24 | ¡Jesús nació! | Lucas 2:6–16 | Cantar |
+
+Extras: 25, Los pastores contaron la noticia (Lucas 2:17–20); 26, Los sabios siguieron la estrella (Mateo 2:1–11).
+
+## Accesibilidad
+
+- Diseño pensado primero para el celular, con botones de al menos 44 px.
+- Respeta el movimiento reducido del sistema y además tiene la opción "Siempre reducido".
+- Diálogos nativos con foco controlado, navegación con teclado (flechas en la celebración) y textos alternativos en las ilustraciones.
+- Opción de letra grande y lectura en voz alta.
+
+## Publicarla en internet (opcional)
+
+Es un sitio estático, así que sirve GitHub Pages: en el repositorio, ve a **Settings → Pages**, elige la rama `main` y la carpeta `/ (root)`. Si el repositorio es privado, GitHub Pages requiere un plan de pago.
+
+## Estructura
+
+```text
+index.html             Estructura de la app y degradados compartidos
+css/estilos.css        Estilos, animaciones, movimiento reducido e impresión
+js/contenido.js        Los 24 días, los extras, los imprimibles y los cupones
+js/ilustraciones.js    Escenas SVG dibujadas con código, el mapa y los íconos
+js/imprimibles.js      Las 12 hojas para imprimir (SVG tamaño carta)
+js/app.js              Estado, calendario, mapa, diálogos, celebración y ajustes
+img/icono.svg          Ícono de la app
+manifest.webmanifest   Datos para instalarla en la pantalla de inicio
+```
+
+Para cambiar un día, edita su entrada en `js/contenido.js`. Las escenas se eligen por nombre (`escena: 'visita'`) y están en `CB.escenas` dentro de `js/ilustraciones.js`.
