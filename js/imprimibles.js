@@ -6,7 +6,7 @@ window.CB = window.CB || {};
 (function () {
   const P = CB.P;
   const T = '#2b2540';
-  const SERIF = 'Fraunces, Georgia, serif';
+  const SERIF = "'Playfair Display', Georgia, serif";
   const SANS = 'Andika, Verdana, sans-serif';
 
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

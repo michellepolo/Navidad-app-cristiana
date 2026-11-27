@@ -355,3 +355,26 @@ CB.CUPONES = [
   ['Te leo o te cuento un cuento', 'libro'],
   ['Te ayudo en lo que necesites', 'manos']
 ];
+
+/* Nuestro nacimiento: cada día completado trae una pieza al pesebre.
+   Las figuras vienen de Lucas 2. Las luces de la ventana son imaginadas. */
+CB.FIGURAS = {
+  angel1: { nombre: 'Un ángel', ref: 'Lucas 2:9–12' },
+  maria: { nombre: 'María', ref: 'Lucas 2:5–7' },
+  oveja1: { nombre: 'Una oveja', ref: 'Lucas 2:8' },
+  angel2: { nombre: 'Otro ángel', ref: 'Lucas 2:13–14' },
+  oveja2: { nombre: 'Un corderito', ref: 'Lucas 2:8' },
+  jose: { nombre: 'José', ref: 'Lucas 2:4–5' },
+  oveja3: { nombre: 'Otra oveja', ref: 'Lucas 2:8' },
+  pastor: { nombre: 'Un pastor', ref: 'Lucas 2:8–16' },
+  panales: { nombre: 'Los pañales', ref: 'Lucas 2:7' },
+  pastora: { nombre: 'Una pastora', ref: 'Lucas 2:15–16' },
+  jesus: { nombre: 'El niño Jesús', ref: 'Lucas 2:7' }
+};
+CB.NACIMIENTO = (function () {
+  const fig = { 4: 'angel1', 7: 'maria', 9: 'oveja1', 10: 'angel2', 11: 'oveja2', 15: 'jose', 17: 'oveja3', 20: 'pastor', 22: 'panales', 23: 'pastora', 24: 'jesus' };
+  const lista = [];
+  let luz = 0;
+  for (let n = 1; n <= 24; n++) lista.push({ n: n, id: fig[n] || 'luz' + ++luz });
+  return lista;
+})();

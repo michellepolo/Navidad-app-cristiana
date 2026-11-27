@@ -19,7 +19,7 @@
   function porDefecto() {
     return {
       version: 1, bienvenida: false, familia: { nombre: '' }, modo: 'diciembre', inicio: null,
-      completados: {}, notas: {},
+      completados: {}, notas: {}, cartas: {}, firma: '',
       ajustes: { sonido: true, movimiento: 'auto', letraGrande: false, biblia: 'NVI', vistaPrevia: false }
     };
   }
@@ -32,6 +32,8 @@
       ajustes: Object.assign(d.ajustes, obj(o.ajustes)),
       completados: obj(o.completados),
       notas: obj(o.notas),
+      cartas: obj(o.cartas),
+      firma: typeof o.firma === 'string' ? o.firma.slice(0, 60) : '',
       modo: o.modo === 'hoy' ? 'hoy' : 'diciembre'
     });
   }
@@ -207,7 +209,8 @@
   let ruta, L, tFarol = null;
   const T0 = 0.035;
   const tDe = (n) => T0 + ((n - 1) * (1 - T0)) / 23;
-  const EXTRAS_POS = [{ x: 27, y: 4.4 }, { x: 73, y: 3.7 }];
+  /* Estrellas sorpresa: los pastores junto al olivo y los sabios en el cielo (coordenadas de la pintura). */
+  const EXTRAS_IMG = [{ x: 175, y: 345 }, { x: 600, y: 150 }];
 
   function farolSVG() {
     return `<svg viewBox="-20 -30 40 54" aria-hidden="true" focusable="false">` +
@@ -230,7 +233,11 @@
   }
   function punto(t) {
     const p = ruta.getPointAtLength(L * Math.max(0, Math.min(1, t)));
-    return { x: (p.x / 400) * 100, y: (p.y / 1640) * 100 };
+    return aPorcentaje(p);
+  }
+  function aPorcentaje(p) {
+    const M = CB.MAPA;
+    return { x: ((p.x - M.x) / M.w) * 100, y: ((p.y - M.y) / M.h) * 100 };
   }
   function estadoEstrella(n) {
     if (estado.completados[n]) return 'hecha';
@@ -248,7 +255,7 @@
     const c = calendario();
     let h = '';
     TODOS.forEach((d) => {
-      const pos = d.extra ? EXTRAS_POS[d.n - 25] : punto(tDe(d.n));
+      const pos = d.extra ? aPorcentaje(EXTRAS_IMG[d.n - 25]) : punto(tDe(d.n));
       const st = estadoEstrella(d.n);
       const esHoy = !d.extra && d.n === c.abiertos && !estado.ajustes.vistaPrevia && st !== 'bloqueada';
       const cls = ['estrella', 'e-' + st, esHoy ? 'e-hoy' : '', d.n === 24 ? 'e-meta' : '', d.extra ? 'e-extra' : ''].join(' ');
@@ -336,12 +343,19 @@
       <div class="actividad"><p class="actividad-etiqueta">${I(tipo.icono)}${tipo.nombre}: idea para hacer en casa</p><p>${esc(d.actividad.texto)}</p>
       ${imp ? `<button class="btn-secundario" type="button" data-imprimir="${imp.id}">${I('imprimir')}Imprimir «${esc(imp.titulo)}»</button>` : ''}</div></li>`);
     pasos.push(`<li><h3 class="paso-titulo"><span class="paso-num">5</span>Oramos</h3><p class="oracion">${esc(d.oracion)}</p></li>`);
-    return `<ol class="pasos">${pasos.join('')}</ol>` +
+    return `<ol class="pasos">${pasos.join('')}</ol>` + htmlCarta(d.n) +
       (d.nota ? `<aside class="nota" aria-label="¿Lo dice la Biblia?"><h3>${I('pregunta')}¿Lo dice la Biblia?</h3><p>${esc(d.nota)}</p></aside>` : '') +
       `<div class="tesoro"><label for="nota-${d.n}">Nuestro tesoro de hoy <span>(opcional)</span></label>
         <p class="ayuda" id="ayuda-nota-${d.n}">Escriban su respuesta o algo por lo que dan gracias. Se guardará como una estrella en «Nuestro cielo».</p>
         <textarea id="nota-${d.n}" data-nota="${d.n}" maxlength="160" rows="2" aria-describedby="ayuda-nota-${d.n}">${esc(estado.notas[d.n] || '')}</textarea></div>
       <div class="completar" data-completar="${d.n}">${htmlCompletar(d.n)}</div>`;
+  }
+  const cartaDe = (n) => (estado.cartas[n] || '').trim();
+  function htmlCarta(n) {
+    const t = cartaDe(n);
+    if (!t) return '';
+    return `<aside class="carta" aria-label="Carta de la familia"><p class="carta-etiqueta">Una carta para hoy</p>` +
+      `<p class="carta-texto">${esc(t)}</p><p class="carta-firma">${esc(estado.firma.trim() || 'Con amor, su familia')}</p></aside>`;
   }
   function htmlCompletar(n) {
     if (estado.completados[n]) {
@@ -351,7 +365,9 @@
       `<p class="completar-ayuda">Tóquenla cuando terminen su momento en familia.</p>`;
   }
   function textoVoz(d) {
-    return `${d.titulo}. ${d.historia} Para pensar: ${d.pensar} Conversemos: ${d.pregunta} Para hacer: ${d.actividad.texto} Oremos: ${d.oracion}`;
+    const carta = d.n ? cartaDe(d.n) : '';
+    return `${d.titulo}. ${d.historia} Para pensar: ${d.pensar} Conversemos: ${d.pregunta} Para hacer: ${d.actividad.texto} Oremos: ${d.oracion}` +
+      (carta ? ` Una carta para hoy: ${carta} ${estado.firma.trim() || 'Con amor, su familia'}.` : '');
   }
 
   let ultimoFoco = null;
@@ -399,9 +415,53 @@
       return;
     }
     if (d.celebracion) { abrirCelebracion(0); return; }
-    Sonido.tocar('abrir', { vol: 0.035 });
     const dlg = $('#dlg-dia');
-    dlg.innerHTML = `<div class="hd">
+    dlg.dataset.n = n;
+    if (!estado.completados[n]) {
+      Sonido.tocar('abrir', { vol: 0.025, dur: 0.8 });
+      dlg.classList.add('en-sobre');
+      dlg.innerHTML = `<div class="sobre">
+        <div class="sobre-barra"><button class="btn-icono" type="button" data-accion="cerrar" aria-label="Cerrar y volver al camino">${I('cerrar')}</button></div>
+        <div class="sobre-centro">
+          <p class="sobre-fecha">${d.extra ? 'Después de Navidad' : esc(fechaDe(d.n))}</p>
+          <h2 class="sobre-titulo" id="dia-titulo">${d.extra ? 'Estrella sorpresa' : 'Día ' + d.n}</h2>
+          <button class="sobre-pergamino" type="button" data-accion="abrir-pergamino" aria-label="Romper el sello y leer la historia"><img src="img/pergamino.jpg" alt="" width="760" height="495"></button>
+          <p class="sobre-ayuda" aria-hidden="true">Toquen el sello para abrir</p>
+          ${cartaDe(n) ? '<p class="sobre-carta">Hoy hay una carta de su familia adentro</p>' : ''}
+        </div></div>`;
+      abrirDialogo(dlg);
+      dlg.scrollTop = 0;
+      $('.sobre-pergamino', dlg).focus({ preventScroll: true });
+      return;
+    }
+    Sonido.tocar('abrir', { vol: 0.035 });
+    pintarHojaDia(d, false);
+    abrirDialogo(dlg);
+    dlg.scrollTop = 0;
+  }
+
+  function abrirPergamino() {
+    const dlg = $('#dlg-dia');
+    const sobre = $('.sobre', dlg);
+    if (!sobre || sobre.classList.contains('abriendo')) return;
+    const d = diaN(Number(dlg.dataset.n));
+    Sonido.tocar('hecho', { vol: 0.03, paso: 0.07, dur: 1 });
+    const mostrar = () => {
+      pintarHojaDia(d, true);
+      dlg.scrollTop = 0;
+      const t = $('#dia-titulo', dlg);
+      t.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true });
+    };
+    if (reducido()) { mostrar(); return; }
+    sobre.classList.add('abriendo');
+    setTimeout(mostrar, 680);
+  }
+
+  function pintarHojaDia(d, entra) {
+    const dlg = $('#dlg-dia');
+    dlg.classList.remove('en-sobre');
+    dlg.innerHTML = `<div class="hd${entra && !reducido() ? ' entra' : ''}">
       <div class="hd-barra">
         <button class="btn-icono" type="button" data-accion="cerrar" aria-label="Cerrar y volver al camino">${I('cerrar')}</button>
         <p class="hd-fecha">${d.extra ? 'Estrella sorpresa' : 'Día ' + d.n}<span>${d.extra ? 'Después de Navidad' : esc(fechaDe(d.n))}</span></p>
@@ -413,9 +473,6 @@
         <p class="hd-tiempo">${I('reloj')}De 3 a 5 minutos en familia</p>
         ${htmlPasos(d, 1)}
       </div></div>`;
-    dlg.dataset.n = n;
-    abrirDialogo(dlg);
-    dlg.scrollTop = 0;
   }
 
   function completar(n, contenedor) {
@@ -426,8 +483,10 @@
     const p = $('.completada', contenedor);
     if (p && !reducido()) p.classList.add('estalla');
     pintarContador();
+    const pieza = n <= 24 ? CB.NACIMIENTO[n - 1].id : null;
+    if (pieza) { piezaNueva = pieza; marcarPestanaNueva(true); }
     if (n === 24) { mostrarFinal(); return; }
-    avisar(`¡Estrella ${n > 24 ? 'sorpresa' : n} encendida!`);
+    avisar(pieza ? `¡Estrella ${n} encendida! ${textoLlegada(pieza)}` : '¡Estrella sorpresa encendida!', 4200);
     animarAlCerrar = n;
     setTimeout(() => cerrarDialogo($('#dlg-dia')), reducido() ? 400 : 1000);
   }
@@ -533,6 +592,7 @@
     return `<div class="final">
       <h2>¡Llegaron a Belén!</h2>
       <p>${esc(nombreFamilia())} caminó hasta Belén para descubrir a Jesús. Encendieron ${hechos24()} de 24 estrellas.</p>
+      <figure class="nac-escena">${CB.nacimiento(piezasTiene(), { titulo: 'El nacimiento que armaron en familia' })}</figure>
       <p lang="en"><strong>Jesus is the reason for the season.</strong></p>
       <section class="panel panel--noche" aria-labelledby="cielo-final-t" style="text-align:left">
         <h2 id="cielo-final-t">Nuestro cielo</h2>
@@ -557,6 +617,70 @@
       $('#dlg-celebracion').scrollTop = 0;
     }, reducido() ? 200 : 900);
     animarAlCerrar = 24;
+  }
+
+  /* ---------- Nuestro nacimiento ---------- */
+  let piezaNueva = null;
+  const esLuz = (id) => /^luz/.test(id);
+  const piezasTiene = () => CB.NACIMIENTO.filter((p) => estado.completados[p.n]).map((p) => p.id);
+  function textoLlegada(id) {
+    if (esLuz(id)) return 'Se encendió una luz en el nacimiento.';
+    if (id === 'jesus') return '¡El niño Jesús llegó al pesebre!';
+    const f = CB.FIGURAS[id];
+    return `${f.nombre} llegó al nacimiento.`;
+  }
+  function marcarPestanaNueva(si) {
+    const a = $('.pestanas a[data-vista="nacimiento"]');
+    if (a) a.classList.toggle('con-nuevo', si);
+  }
+  function pintarNacimiento() {
+    const tiene = piezasTiene();
+    const set = new Set(tiene);
+    const nueva = piezaNueva;
+    piezaNueva = null;
+    marcarPestanaNueva(false);
+    const luces = CB.NACIMIENTO.filter((p) => esLuz(p.id));
+    const lucesTiene = luces.filter((p) => set.has(p.id)).length;
+    const figuras = CB.NACIMIENTO.filter((p) => !esLuz(p.id));
+    const nombres = figuras.filter((p) => set.has(p.id)).map((p) => CB.FIGURAS[p.id].nombre.toLowerCase());
+    const desc = tiene.length
+      ? `Nuestro nacimiento: ${lucesTiene} ${lucesTiene === 1 ? 'luz' : 'luces'} en la ventana${nombres.length ? ', ' + nombres.join(', ') : ''}.`
+      : 'Nuestro nacimiento: un cuarto vacío con un pesebre, esperando.';
+    const item = (llega, mini, titulo, detalle, idVer) => {
+      const dentro = `<span class="pieza-mini" aria-hidden="true">${mini}</span><span><strong>${titulo}</strong><small>${detalle}</small></span>`;
+      return idVer ? `<li><button type="button" class="pieza si" data-ver-pieza="${idVer}">${dentro}</button></li>` : `<li><div class="pieza${llega ? ' si' : ''}">${dentro}</div></li>`;
+    };
+    let lis = item(false, CB.piezaMini('luz1'), 'Luces en la ventana', `${lucesTiene} de ${luces.length} encendidas`, lucesTiene ? 'luces' : null);
+    figuras.forEach((p) => {
+      const f = CB.FIGURAS[p.id];
+      lis += set.has(p.id)
+        ? item(true, CB.piezaMini(p.id), esc(f.nombre), `Día ${p.n}, ${f.ref}`, p.id)
+        : item(false, CB.piezaMini(p.id), 'Sorpresa', `Llega el día ${p.n}`, null);
+    });
+    const total = tiene.length;
+    $('#vista-nacimiento').innerHTML = `<div class="libro">
+      <header class="vista-cabecera nac-cabecera"><h1 id="titulo-nacimiento">Nuestro nacimiento</h1>
+        <p>Cada estrella que encienden trae algo al pesebre: una luz, una oveja, un ángel, María, José. La noche del 24 llega el niño Jesús.</p></header>
+      <div class="nac-cuerpo">
+        <figure class="nac-escena" id="nac-escena">${CB.nacimiento(tiene, { nueva: reducido() ? null : nueva, titulo: desc })}</figure>
+        <div class="nac-lado">
+          <p class="nac-cuenta">${total === 24 ? '¡Está completo!' : total === 0 ? 'Todavía está vacío' : `${total} de 24`}<small>${total === 0 ? 'Enciendan la primera estrella para empezar a armarlo.' : total === 24 ? 'Las 24 piezas están en el pesebre.' : 'piezas en el pesebre'}</small></p>
+          <ul class="nac-piezas" aria-label="Piezas del nacimiento">${lis}</ul>
+          <p class="nac-nota"><strong>¿Lo dice la Biblia?</strong> Lucas 2 cuenta que María y José estaban en Belén, que María envolvió a Jesús en pañales y lo acostó en un pesebre, y que los ángeles dieron la noticia a unos pastores que cuidaban sus rebaños en el campo. Las luces de la ventana y la forma de las figuras son imaginadas. Las ovejas recuerdan esos rebaños: la Biblia no dice qué animales había junto al pesebre.</p>
+        </div>
+      </div></div>`;
+  }
+  function verPieza(id) {
+    const esc_ = $('#nac-escena');
+    if (!esc_) return;
+    const gs = id === 'luces' ? $$('[data-pieza^="luz"]', esc_) : $$(`[data-pieza="${id}"]`, esc_);
+    $$('.pieza-marcada', esc_).forEach((g) => g.classList.remove('pieza-marcada'));
+    void esc_.offsetWidth;
+    gs.forEach((g) => g.classList.add('pieza-marcada'));
+    const r = esc_.getBoundingClientRect();
+    if (r.bottom < 80 || r.top > innerHeight - 80) esc_.scrollIntoView({ block: 'center', behavior: reducido() ? 'auto' : 'smooth' });
+    Sonido.tocar('abrir', { vol: 0.02, dur: 0.8 });
+    setTimeout(() => gs.forEach((g) => g.classList.remove('pieza-marcada')), 2600);
   }
 
   /* ---------- Imprimir ---------- */
@@ -592,7 +716,14 @@
     return `<div class="ajuste ajuste-fila"><span id="${id}-t">${etiqueta}${ayuda ? `<small>${ayuda}</small>` : ''}</span>
       <button class="interruptor" type="button" role="switch" id="${id}" aria-checked="${activo}" aria-labelledby="${id}-t"></button></div>`;
   }
+  let diaCarta = null;
+  function htmlCartasDias() {
+    const con = CB.DIAS.filter((d) => cartaDe(d.n));
+    if (!con.length) return '<li>Ninguno todavía</li>';
+    return con.map((d) => `<li class="si">${d.n}</li>`).join('');
+  }
   function pintarFamilia() {
+    if (diaCarta === null) diaCarta = Math.min(24, siguienteN());
     const a = estado.ajustes;
     const hechos = hechos24();
     const fila = CB.DIAS.map((d) => `<li class="${estado.completados[d.n] ? 'si' : ''}"><span>${d.n}</span></li>`).join('');
@@ -609,6 +740,21 @@
         ${htmlCieloFamilia()}
       </section>
 
+      <section class="panel" aria-labelledby="cartas-t">
+        <h2 id="cartas-t">Cartas para los niños</h2>
+        <p>Escriban una nota corta para un día: un ánimo, un recuerdo o una promesa. Aparece escrita a mano al final de la historia, y el pergamino les avisa que hay carta adentro.</p>
+        <div class="cartas-editor">
+          <div class="ajuste"><label for="carta-dia">¿Para qué día?</label>
+            <select id="carta-dia">${CB.DIAS.map((d) => `<option value="${d.n}" ${d.n === diaCarta ? 'selected' : ''}>Día ${d.n}: ${esc(d.titulo)}${cartaDe(d.n) ? ' (con carta)' : ''}</option>`).join('')}</select></div>
+          <div class="ajuste"><label for="carta-texto">La carta</label>
+            <textarea id="carta-texto" maxlength="400" rows="4" placeholder="Hoy pensé en ustedes cuando…">${esc(estado.cartas[diaCarta] || '')}</textarea></div>
+          <div class="ajuste"><label for="carta-firma">Firma para todas las cartas</label>
+            <input id="carta-firma" type="text" maxlength="60" autocomplete="off" placeholder="Con amor, mamá y papá" value="${esc(estado.firma)}"></div>
+          <p class="ajuste-ayuda">Se guarda sola mientras escriben. Días con carta:</p>
+          <ul class="cartas-dias" id="cartas-dias">${htmlCartasDias()}</ul>
+        </div>
+      </section>
+
       <section class="panel" aria-labelledby="adultos-t">
         <h2 id="adultos-t">Para los adultos</h2>
         <ul class="para-adultos">
@@ -616,6 +762,7 @@
           <li><strong>La historia</strong> es un relato de la Biblia contado con palabras sencillas, con su cita para leerlo completo en su Biblia. Se basa sobre todo en Lucas 1–2 y Mateo 1–2.</li>
           <li><strong>Las preguntas, actividades y oraciones</strong> son ideas para aplicar la historia en casa. No son parte del relato bíblico.</li>
           <li><strong>Las ilustraciones son imaginadas.</strong> Las notas «¿Lo dice la Biblia?» separan lo que dice el texto de lo que viene de la tradición.</li>
+          <li><strong>El nacimiento</strong> se arma con las figuras que menciona Lucas 2. Las luces de la ventana son un adorno imaginado.</li>
           <li>El progreso se guarda solo en este dispositivo y navegador. Pueden descargar una copia en los ajustes.</li>
         </ul>
       </section>
@@ -657,7 +804,25 @@
 
   function enlazarFamilia() {
     const v = $('#vista-familia');
+    let tCarta;
     v.addEventListener('input', (e) => {
+      if (e.target.id === 'carta-texto' || e.target.id === 'carta-firma') {
+        const t = e.target;
+        clearTimeout(tCarta);
+        tCarta = setTimeout(() => {
+          if (t.id === 'carta-firma') estado.firma = t.value.slice(0, 60);
+          else {
+            const val = t.value.trim().slice(0, 400);
+            if (val) estado.cartas[diaCarta] = val; else delete estado.cartas[diaCarta];
+            $('#cartas-dias').innerHTML = htmlCartasDias();
+            const op = $(`#carta-dia option[value="${diaCarta}"]`);
+            const d = diaN(diaCarta);
+            if (op) op.textContent = `Día ${d.n}: ${d.titulo}${val ? ' (con carta)' : ''}`;
+          }
+          guardar();
+        }, 300);
+        return;
+      }
       if (e.target.id === 'aj-nombre') {
         estado.familia.nombre = e.target.value.slice(0, 40);
         guardar();
@@ -667,7 +832,10 @@
     });
     v.addEventListener('change', (e) => {
       const t = e.target;
-      if (t.name === 'aj-modo') {
+      if (t.id === 'carta-dia') {
+        diaCarta = Number(t.value);
+        $('#carta-texto').value = estado.cartas[diaCarta] || '';
+      } else if (t.name === 'aj-modo') {
         estado.modo = t.value;
         if (t.value === 'hoy' && !estado.inicio) estado.inicio = aIso(hoy());
         if (t.value === 'hoy') estado.inicio = estado.inicio || aIso(hoy());
@@ -745,13 +913,16 @@
     const dlg = $('#dlg-bienvenida');
     const enDic = hoy().getMonth() === 11;
     dlg.innerHTML = `<div class="bv">
-      <figure class="bv-escena">${CB.escena('belen', { titulo: 'El pueblo de Belén de noche, bajo las estrellas' })}</figure>
-      <h1 class="bv-titulo" id="bv-titulo"><small>Camino a</small>Belén</h1>
-      <p class="bv-sub">24 días para descubrir a Jesús</p>
+      <header class="bv-cabeza">
+        <h1 class="bv-titulo" id="bv-titulo"><small>Camino a</small><em>Belén</em></h1>
+        <p class="bv-sub">24 días para descubrir a Jesús</p>
+      </header>
+      <div class="bv-tarjeta">
       <ol class="bv-pasos">
-        <li>Cada día se enciende una estrella en el camino.</li>
-        <li>La tocan y leen juntos una historia corta de la Biblia.</li>
+        <li>Cada día se enciende una estrella en el camino de Nazaret a Belén.</li>
+        <li>La tocan, rompen el sello del pergamino y leen juntos una historia corta de la Biblia.</li>
         <li>Conversan, hacen una actividad y oran. Son de 3 a 5 minutos.</li>
+        <li>Con cada estrella llega algo nuevo a su nacimiento. La noche del 24, el niño Jesús.</li>
       </ol>
       <form class="bv-form" method="dialog">
         <label>¿Cómo se llama su familia?
@@ -763,7 +934,7 @@
           </div></fieldset>
         <button class="btn-principal btn-encender" type="submit">${I('estrella')}Comenzar el camino</button>
         <p class="bv-nota">Su progreso se guarda solo en este dispositivo.</p>
-      </form></div>`;
+      </form></div></div>`;
     $('form', dlg).addEventListener('submit', (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
@@ -782,9 +953,9 @@
 
   /* ---------- Navegación ---------- */
   let vistaActual = 'camino';
-  const VISTAS = ['camino', 'imprimibles', 'familia'];
+  const VISTAS = ['camino', 'nacimiento', 'imprimibles', 'familia'];
   function pintarPestanas() {
-    const datos = { camino: ['camino', 'Camino'], imprimibles: ['hoja', 'Imprimir'], familia: ['casa', 'Familia'] };
+    const datos = { camino: ['camino', 'Camino'], nacimiento: ['pesebre', 'Nacimiento'], imprimibles: ['hoja', 'Imprimir'], familia: ['casa', 'Familia'] };
     $$('.pestanas a').forEach((a) => {
       const v = a.dataset.vista;
       a.innerHTML = `${I(datos[v][0])}<span>${datos[v][1]}</span>`;
@@ -798,6 +969,7 @@
     VISTAS.forEach((x) => { $('#vista-' + x).hidden = x !== v; });
     if (v === 'imprimibles' && !imprimiblesPintados) pintarImprimibles();
     if (v === 'familia') pintarFamilia();
+    if (v === 'nacimiento') pintarNacimiento();
     pintarPestanas();
     pintarGuia();
     if (cambio) {
@@ -844,6 +1016,8 @@
       if (abrir) { const n = Number(abrir.dataset.abrir); enfocarEstrella(n, true); irADia(n); return; }
       const imp = e.target.closest('[data-imprimir]');
       if (imp) { imprimir(imp.dataset.imprimir); return; }
+      const ver = e.target.closest('[data-ver-pieza]');
+      if (ver) { verPieza(ver.dataset.verPieza); return; }
       const tesoro = e.target.closest('[data-tesoro]');
       if (tesoro) {
         const n = Number(tesoro.dataset.tesoro), d = diaN(n);
@@ -864,6 +1038,7 @@
           Voz.leer(texto, acc);
           break;
         }
+        case 'abrir-pergamino': abrirPergamino(); break;
         case 'completar': completar(Number(acc.dataset.n), acc.closest('.completar')); break;
         case 'desmarcar': desmarcar(Number(acc.dataset.n), acc.closest('.completar')); break;
         case 'anterior': irPagina(-1); break;

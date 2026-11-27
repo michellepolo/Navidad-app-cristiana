@@ -11,7 +11,8 @@
   <link rel="apple-touch-icon" href="img/icono.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..700,0..100;1,9..144,400..700,0..100&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400&family=Patrick+Hand&family=Playfair+Display:ital,wght@0,500..800;1,500..800&display=swap">
+  <link rel="preload" as="image" href="img/belen-noche.jpg">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -35,6 +36,12 @@
       <radialGradient id="g-calido">
         <stop offset="0" stop-color="#f3d48a" stop-opacity=".7"/><stop offset=".5" stop-color="#e3ad45" stop-opacity=".2"/><stop offset="1" stop-color="#e3ad45" stop-opacity="0"/>
       </radialGradient>
+      <linearGradient id="g-velo" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0c1533" stop-opacity=".25"/><stop offset=".3" stop-color="#0c1533" stop-opacity="0"/><stop offset=".8" stop-color="#0c1533" stop-opacity=".08"/><stop offset="1" stop-color="#0c1533" stop-opacity=".55"/>
+      </linearGradient>
+      <radialGradient id="g-estrellita">
+        <stop offset="0" stop-color="#fff6df" stop-opacity=".95"/><stop offset=".35" stop-color="#f3d48a" stop-opacity=".45"/><stop offset="1" stop-color="#f3d48a" stop-opacity="0"/>
+      </radialGradient>
       <radialGradient id="g-gloria" cx=".5" cy=".32" r=".85">
         <stop offset="0" stop-color="#fbe7b0"/><stop offset=".32" stop-color="#cfa75e"/><stop offset=".68" stop-color="#2b3d73"/><stop offset="1" stop-color="#14204a"/>
       </radialGradient>
@@ -48,7 +55,7 @@
   <header class="barra">
     <a class="marca" href="#camino" aria-label="Camino a Belén, inicio">
       <span class="marca-estrella" aria-hidden="true"></span>
-      <span aria-hidden="true">Camino a Bel<span class="e-estrella">e</span>n</span>
+      <span aria-hidden="true">Camino a <em>Belén</em></span>
     </a>
     <div class="barra-acciones">
       <p class="contador" id="contador"></p>
@@ -66,6 +73,7 @@
         <li><span class="mini mini--hecha" aria-hidden="true"></span>Completada</li>
       </ul>
     </section>
+    <section id="vista-nacimiento" class="vista" aria-labelledby="titulo-nacimiento" hidden></section>
     <section id="vista-imprimibles" class="vista" aria-labelledby="titulo-imprimibles" hidden></section>
     <section id="vista-familia" class="vista" aria-labelledby="titulo-familia" hidden></section>
   </main>
@@ -74,6 +82,7 @@
 
   <nav class="pestanas" aria-label="Secciones">
     <a href="#camino" data-vista="camino"></a>
+    <a href="#nacimiento" data-vista="nacimiento"></a>
     <a href="#imprimibles" data-vista="imprimibles"></a>
     <a href="#familia" data-vista="familia"></a>
   </nav>

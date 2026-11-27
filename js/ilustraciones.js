@@ -436,7 +436,7 @@ window.CB = window.CB || {};
   E.tablilla = () => interior({ ventana: false }) + halo(180, 110, 100, 'g-calido') +
     `<g transform="rotate(-4 180 110)"><rect x="96" y="54" width="168" height="112" rx="8" fill="${P.madera}"/>` +
     `<rect x="108" y="66" width="144" height="88" rx="4" fill="#3b2c2a"/>` +
-    `<text x="180" y="126" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-size="46" fill="${P.oro2}">Juan</text></g>` +
+    `<text x="180" y="126" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-style="italic" font-size="46" fill="${P.oro2}">Juan</text></g>` +
     `<path d="M262,172L300,118" stroke="${P.crema2}" stroke-width="4" stroke-linecap="round"/>` +
     notaMusical(70, 80, 1.3) + notaMusical(300, 70, 1.1) + `<path d="${destelloD(66, 140, 7)}" fill="${P.oro2}"/>`;
 
@@ -460,7 +460,7 @@ window.CB = window.CB || {};
     `<path d="${destelloD(110, 110, 6)}" fill="${P.oro2}"/><path d="${destelloD(268, 96, 5)}" fill="${P.oro2}"/>`;
 
   E.nombre = () => cielo(19, { n: 36 }) + campo(172, 15) + halo(180, 104, 120) +
-    `<text x="180" y="124" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="600" font-size="62" fill="${P.oro2}" stroke="${P.oroOsc}" stroke-width="1.2">Jesús</text>` +
+    `<text x="180" y="124" text-anchor="middle" font-family="Playfair Display, Georgia, serif" font-weight="600" font-size="62" fill="${P.oro2}" stroke="${P.oroOsc}" stroke-width="1.2">Jesús</text>` +
     `<path d="${destelloD(76, 70, 9)}" fill="${P.crema}"/><path d="${destelloD(290, 82, 7)}" fill="${P.crema}"/><path d="${destelloD(262, 40, 5)}" fill="${P.crema}"/>`;
 
   E.emanuel = () => cielo(23, { n: 30 }) + campo(170, 21) + halo(180, 54, 70) +
@@ -553,43 +553,79 @@ window.CB = window.CB || {};
   };
 
   /* ---------- Mapa del camino (400 × 1640) ---------- */
-  CB.RUTA_D = 'M200,1590C120,1560 70,1510 90,1446C110,1376 300,1386 320,1316C340,1246 110,1236 90,1166C70,1096 300,1086 320,1016C340,946 110,936 90,866C70,796 300,786 320,716C340,646 110,636 95,571C80,506 262,500 290,452C314,410 236,382 200,352';
+  /* El mapa es la pintura img/belen-noche.jpg (752 × 1344). Se ve la franja central (x 70–682)
+     y encima va el camino: de Nazaret (abajo a la izquierda) a Belén (arriba, en la colina). */
+  CB.MAPA = { x: 70, y: 0, w: 612, h: 1344 };
+  CB.RUTA_D = 'M190,1215C300,1200 480,1195 590,1185C650,1180 650,1075 590,1075C450,1075 300,1080 170,1070C105,1065 105,955 170,955C280,955 380,960 470,950C530,945 530,835 470,835C380,835 280,840 175,835C105,830 105,715 175,715C300,715 440,720 555,712C625,708 625,595 555,595C430,595 300,600 190,595C115,590 120,480 230,470C320,462 380,450 430,440';
 
   CB.mapa = function () {
-    let s = '';
-    s += `<text class="mapa-rotulo" x="200" y="150" text-anchor="middle">Belén</text>`;
-    s += `<path d="M0,372C70,330 120,246 200,236C280,246 330,330 400,372L400,1640L0,1640Z" fill="#223158"/>`;
-    s += halo(200, 300, 150, 'g-halo-suave');
-    const atras = [[150, 262, 24, 22], [214, 250, 28, 28, 1], [256, 266, 22, 20], [182, 258, 20, 18]];
-    const frente = [[112, 318, 30, 22], [140, 298, 30, 32, 1], [174, 286, 34, 28], [226, 288, 30, 34, 1], [262, 300, 32, 26], [292, 320, 28, 20], [88, 338, 24, 16], [314, 340, 24, 16]];
-    atras.forEach((c) => (s += casa(c[0], c[1], c[2], c[3], { muro: '#a89878', borde: '#8f8166', cupula: c[4], luz: true })));
-    frente.forEach((c, i) => (s += casa(c[0], c[1], c[2], c[3], { muro: P.muroNoche, cupula: c[4], luz: i % 2 === 0, ventanas: i === 2 ? 2 : 1 })));
-    const bandas = [[478, '#243a57'], [626, '#273f52'], [776, '#2a454c'], [926, '#2d4a46'], [1076, '#304f40'], [1226, '#33533b'], [1376, '#365736'], [1510, '#3a5b32']];
-    bandas.forEach((b, i) => {
-      const d = onda(400, 1640, b[0], 16, 100 + i * 13, 5);
-      s += `<path d="${d}" fill="${b[1]}"/>`;
-      s += `<path d="${d.replace(/L400,1640Z$/, '').replace(/^M0,1640L/, 'M')}" fill="none" stroke="${P.crema}" stroke-opacity=".07" stroke-width="2"/>`;
+    const M = CB.MAPA;
+    let s = `<image href="img/belen-noche.jpg" x="0" y="0" width="752" height="1344" preserveAspectRatio="none"/>`;
+    s += `<rect x="0" y="0" width="752" height="1344" fill="url(#g-velo)"/>`;
+    s += `<text class="mapa-rotulo" x="378" y="200" text-anchor="middle">Belén</text>`;
+    s += `<text class="mapa-rotulo mapa-rotulo--chico" x="142" y="1312" text-anchor="middle">Nazaret</text>`;
+    s += `<path d="${CB.RUTA_D}" fill="none" stroke="#fff3d6" stroke-opacity=".16" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<path id="ruta" d="${CB.RUTA_D}" fill="none" stroke="${P.crema}" stroke-opacity=".75" stroke-width="4.5" stroke-dasharray="1 15" stroke-linecap="round"/>`;
+    s += `<path id="ruta-luz" class="ruta-luz" d="${CB.RUTA_D}" fill="none" stroke="${P.oro}" stroke-width="7" stroke-linecap="round"/>`;
+    return `<svg class="mapa-svg" viewBox="${M.x} ${M.y} ${M.w} ${M.h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${s}</svg>`;
+  };
+
+  /* ---------- Nuestro nacimiento ----------
+     Figuras de madera sobre la pintura img/pesebre.jpg (880 × 1168).
+     Las «luces» son estrellas que se van encendiendo en la ventana. */
+  CB.bebe = bebe;
+  CB.lampara = lampara;
+  const VENTANA = [[162, 168], [318, 146], [366, 252], [186, 300], [286, 322], [374, 376], [144, 410], [252, 424], [340, 456], [198, 470], [300, 214], [150, 238], [236, 130]];
+  function estrellita(x, y, r) {
+    return `<circle cx="${x}" cy="${y}" r="${r * 3.2}" fill="url(#g-estrellita)"/><path d="${estrellaD(x, y, r, r * 0.42)}" fill="#fff6df"/>`;
+  }
+  /* Los pañales: una pila de telas dobladas sobre la paja. */
+  const panales = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(-4)">` +
+    `<rect x="-30" y="-15" width="60" height="14" rx="5" fill="#efe3c8" stroke="#c9b283" stroke-width="1.6"/>` +
+    `<rect x="-25" y="-28" width="50" height="14" rx="5" fill="#fbf5e8" stroke="#c9b283" stroke-width="1.6"/>` +
+    `<path d="M-19,-21h38M-24,-8h48" stroke="#dccaa2" stroke-width="1.4" stroke-dasharray="3 4" fill="none"/></g>`;
+  const DIBUJO = {
+    angel1: () => gente.angel(604, 480, 2.3, { brazos: 'arriba' }),
+    angel2: () => gente.angel(768, 300, 1.6, { flip: true, brazos: 'senal' }),
+    maria: () => gente.maria(112, 1012, 3.9, { brazos: 'juntos' }),
+    jose: () => gente.jose(780, 1008, 4, { flip: true, brazos: 'baculo' }),
+    panales: () => panales(440, 706, 1.9),
+    jesus: () => halo(440, 700, 250) + bebe(440, 714, 4.2),
+    pastora: () => gente.pastora(318, 1080, 2.9, { flip: true }),
+    pastor: () => gente.pastor(574, 1080, 3, { ojos: 'abiertos' }),
+    oveja2: () => oveja(200, 1150, 3, true),
+    oveja1: () => oveja(446, 1152, 3.8),
+    oveja3: () => oveja(704, 1156, 3.6, true)
+  };
+  for (let i = 0; i < VENTANA.length; i++) DIBUJO['luz' + (i + 1)] = () => estrellita(VENTANA[i][0], VENTANA[i][1], 15);
+  const ORDEN = VENTANA.map((_, i) => 'luz' + (i + 1)).concat(['angel1', 'angel2', 'maria', 'jose', 'panales', 'jesus', 'pastora', 'pastor', 'oveja2', 'oveja1', 'oveja3']);
+
+  /* tiene: lista de ids de piezas que ya llegaron. o.nueva: id recién llegado. */
+  CB.nacimiento = function (tiene, o) {
+    o = o || {};
+    const set = new Set(tiene);
+    let s = `<image href="img/pesebre.jpg" x="0" y="0" width="880" height="1168" preserveAspectRatio="none"/>`;
+    s += `<rect width="880" height="1168" fill="#0c1533" opacity="${(0.46 * (1 - set.size / 24)).toFixed(3)}"/>`;
+    ORDEN.forEach((id) => {
+      if (!set.has(id) || (id === 'panales' && set.has('jesus'))) return;
+      s += `<g data-pieza="${id}"${id === o.nueva ? ' class="pieza-nueva"' : ''}>${DIBUJO[id]()}</g>`;
     });
-    s += olivo(70, 470, 0.9) + olivo(118, 486, 0.6);
-    s += oveja(282, 592, 0.9, true) + oveja(318, 604, 0.8, true) + oveja(346, 584, 0.75, true) + oveja(300, 566, 0.62);
-    s += fogata(74, 742) + gente.pastor(46, 748, 0.5, { ojos: 'abiertos' }) + gente.pastora(110, 750, 0.48, { flip: true }) + oveja(146, 758, 0.55);
-    s += palmera(330, 898, 0.95) + palmera(362, 886, 0.75);
-    s += olivo(58, 1044, 0.85) + olivo(104, 1056, 0.6);
-    s += palmera(334, 1196, 0.9) + `<g transform="translate(296 1206)"><ellipse cx="0" cy="0" rx="14" ry="5" fill="#7a6a58"/><rect x="-14" y="-14" width="28" height="14" fill="#9a8a70"/><ellipse cx="0" cy="-14" rx="14" ry="5" fill="#b3a386"/><ellipse cx="0" cy="-14" rx="9" ry="3" fill="#1d2a35"/></g>`;
-    s += olivo(66, 1344, 1, true);
-    s += casa(306, 1574, 34, 26, { muro: P.muroNoche, luz: true }) + casa(344, 1588, 28, 20, { muro: P.muroNoche }) + casa(70, 1596, 30, 24, { muro: P.muroNoche, cupula: true, luz: true });
-    s += `<text class="mapa-rotulo mapa-rotulo--chico" x="200" y="1630" text-anchor="middle">Nazaret</text>`;
-    const R = rng(77);
-    [[40, 640], [356, 700], [30, 920], [372, 1080], [24, 1240], [372, 1400], [150, 1500], [250, 1530], [360, 520], [30, 560]].forEach((p) => {
-      for (let i = 0; i < 3; i++) {
-        const x = p[0] + (R() - 0.5) * 30, y = p[1] + (R() - 0.5) * 16;
-        s += `<path d="M${f(x)},${f(y)}l-3,-7M${f(x)},${f(y)}l0,-9M${f(x)},${f(y)}l3,-7" fill="none" stroke="${P.oliva2}" stroke-opacity=".45" stroke-width="1.3" stroke-linecap="round"/>`;
-      }
-    });
-    s += `<path d="${CB.RUTA_D}" fill="none" stroke="#d9c39a" stroke-opacity=".22" stroke-width="22" stroke-linecap="round"/>`;
-    s += `<path id="ruta" d="${CB.RUTA_D}" fill="none" stroke="${P.crema}" stroke-opacity=".5" stroke-width="3" stroke-dasharray="1 11" stroke-linecap="round"/>`;
-    s += `<path id="ruta-luz" class="ruta-luz" d="${CB.RUTA_D}" fill="none" stroke="${P.oro}" stroke-width="5" stroke-linecap="round"/>`;
-    return `<svg class="mapa-svg" viewBox="0 0 400 1640" aria-hidden="true" focusable="false">${s}</svg>`;
+    return `<svg viewBox="0 0 880 1168" role="img" aria-label="${o.titulo || 'Nuestro nacimiento'}">${s}</svg>`;
+  };
+
+  /* Miniatura de cada pieza para la lista. */
+  CB.piezaMini = function (id) {
+    let vb = '-46 -100 92 104', g;
+    if (/^luz/.test(id)) { vb = '-20 -20 40 40'; g = `<path d="${estrellaD(0, 0, 16, 7)}" fill="${P.oro}" stroke="${P.oro2}" stroke-width="2"/>`; }
+    else if (/^oveja/.test(id)) { vb = '-24 -30 48 34'; g = oveja(0, 0, 1, id === 'oveja2'); }
+    else if (id === 'panales') { vb = '-34 -34 68 40'; g = panales(0, 0, 1); }
+    else if (id === 'jesus') { vb = '-38 -64 76 68'; g = pesebre(0, 0, 1, true); }
+    else {
+      const k = { angel1: ['angel', { brazos: 'arriba' }], angel2: ['angel', { brazos: 'senal' }], maria: ['maria', { brazos: 'juntos' }], jose: ['jose', { brazos: 'baculo' }], pastor: ['pastor', { ojos: 'abiertos' }], pastora: ['pastora', {}] }[id];
+      if (k[0] === 'angel') vb = '-64 -128 128 132';
+      g = gente[k[0]](0, 0, 1, Object.assign({ sinSombra: true }, k[1]));
+    }
+    return `<svg viewBox="${vb}" aria-hidden="true" focusable="false">${g}</svg>`;
   };
 
   /* ---------- Íconos (24 × 24) ---------- */
@@ -628,7 +664,8 @@ window.CB = window.CB || {};
     reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     ojo: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
-    reiniciar: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>'
+    reiniciar: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+    pesebre: '<path d="M3.5 10.5h17l-2.6 4.5H6.1Z"/><path d="M7 15l-2.4 5M17 15l2.4 5"/><circle cx="12" cy="7.2" r="2.2"/><path d="M5.5 10.5c1.5-1 3-1 4.5 0M14 10.5c1.5-1 3-1 4.5 0"/>'
   };
 
   CB.icono = function (nombre, clase) {

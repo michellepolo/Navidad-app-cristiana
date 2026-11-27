@@ -11,13 +11,16 @@ No necesita instalar nada ni encender un servidor.
 1. Abre la carpeta del proyecto.
 2. Haz doble clic en `index.html`.
 
-Funciona en el navegador del celular, la tableta o la computadora. Las fuentes vienen de Google Fonts; sin internet, la app sigue funcionando con fuentes del sistema.
+Funciona en el navegador del celular, la tableta o la computadora. Las fuentes vienen de Google Fonts (Playfair Display para los títulos, Andika para leer y Patrick Hand para lo escrito a mano); sin internet, la app sigue funcionando con fuentes del sistema.
 
 ## Qué incluye
 
-- **El camino**: un mapa ilustrado con 24 estrellas. La estrella del día late; las completadas brillan y el camino dorado avanza con un farolito.
-- **Cada día**: historia (paráfrasis de la Biblia con su referencia y un enlace para leerla en BibleGateway), una idea para pensar, una pregunta para conversar, una actividad, una oración corta y un espacio para guardar lo que dijo cada niño ("Nuestro tesoro").
-- **Día 24**: un cuento de 5 páginas con Lucas 2, la página "Jesus is the reason for the season" con lluvia de estrellas, y un cierre con el cielo de la familia.
+- **El camino**: una pintura de Belén de noche con 24 estrellas, de Nazaret (abajo) a Belén (arriba, en la colina). La estrella del día late; las completadas brillan y el camino dorado avanza con un farolito.
+- **El pergamino**: al tocar una estrella nueva aparece un pergamino con sello de cera. Los niños rompen el sello y se abre la historia. Los días ya completados se abren directo.
+- **Cada día**: historia (paráfrasis de la Biblia con su referencia y un enlace para leerla en BibleGateway), una idea para pensar, una pregunta para conversar, una actividad, una oración corta, la carta de la familia (si escribieron una) y un espacio para guardar lo que dijo cada niño ("Nuestro tesoro").
+- **Nuestro nacimiento**: cada estrella encendida trae algo al pesebre. Son 13 luces en la ventana y 11 figuras de Lucas 2 (ángeles, María, José, pastores, ovejas y los pañales). La noche del 24 llega el niño Jesús. Al tocar una pieza de la lista, se ilumina en la escena.
+- **Cartas para los niños**: en Familia, los papás escriben una nota para cualquier día. Aparece escrita a mano al final de la historia, y el pergamino avisa que hay carta.
+- **Día 24**: un cuento de 5 páginas con Lucas 2, la página "Jesus is the reason for the season" con lluvia de estrellas, y un cierre con el nacimiento completo y el cielo de la familia.
 - **Después del 24**: dos estrellas extra, los pastores (Lucas 2:17–20) y los sabios (Mateo 2:1–11).
 - **Para imprimir**: 12 hojas (calendario de estrellas, páginas para colorear, corona, cupones de bondad, frasco de gratitud, tarjetas "Dios con nosotros", laberinto, adorno de estrella y certificado con el nombre de la familia).
 - **Familia**: nombre de la familia, modo del calendario, sonidos, movimiento reducido, letra grande, versión de la Biblia para los enlaces (NVI, RVR1960, NTV o TLA), copia del progreso (exportar e importar) y borrar todo.
@@ -25,7 +28,7 @@ Funciona en el navegador del celular, la tableta o la computadora. Las fuentes v
 
 ## Cómo se guarda el progreso
 
-Todo queda en el navegador (`localStorage`, clave `camino-a-belen:v1`). No hay cuentas ni servidores, y nada sale del dispositivo. Para pasar el progreso a otro teléfono, usen **Familia → Descargar copia** y luego **Recuperar copia** en el otro.
+Todo queda en el navegador (`localStorage`, clave `camino-a-belen:v1`), incluidas las cartas de la familia. No hay cuentas ni servidores, y nada sale del dispositivo. Para pasar el progreso a otro teléfono, usen **Familia → Descargar copia** y luego **Recuperar copia** en el otro.
 
 Si se borran los datos del navegador, se pierde el progreso. Por eso conviene guardar una copia de vez en cuando.
 
@@ -48,7 +51,8 @@ index.html?hoy=2026-12-24
 1. **No se inventan hechos bíblicos.** Los 24 días no son 24 acontecimientos distintos. Recorren los relatos de Lucas 1–2 y Mateo 1–2, con algunos días de reflexión sobre la misma historia (por ejemplo, Lucas 1:78–79 y Juan 3:16).
 2. **Las historias son paráfrasis.** Cada una está marcada como "Relato de la Biblia, contado con palabras sencillas" y trae la referencia exacta para leer el texto completo.
 3. **Lo imaginativo se distingue.** Las ilustraciones llevan la etiqueta "Ilustración imaginada", y las actividades, preguntas y oraciones aparecen como sugerencias para la familia, no como texto bíblico.
-4. **Notas "¿Lo dice la Biblia?"** aclaran detalles de la tradición que el texto no menciona: el burrito, el posadero, el establo, los animales en el pesebre, las alas de los ángeles, la fecha del 25 de diciembre y que la Biblia no dice que los sabios fueran tres ni reyes.
+4. **El nacimiento separa lo bíblico de lo imaginado.** Cada figura muestra su cita de Lucas 2. Una nota aclara que las luces de la ventana y la forma de las figuras son imaginadas, y que la Biblia no dice qué animales había junto al pesebre: las ovejas recuerdan los rebaños de los pastores.
+5. **Notas "¿Lo dice la Biblia?"** aclaran detalles de la tradición que el texto no menciona: el burrito, el posadero, el establo, los animales en el pesebre, las alas de los ángeles, la fecha del 25 de diciembre y que la Biblia no dice que los sabios fueran tres ni reyes.
 
 ### Los 24 días
 
@@ -97,12 +101,17 @@ Es un sitio estático, así que sirve GitHub Pages: en el repositorio, ve a **Se
 ```text
 index.html             Estructura de la app y degradados compartidos
 css/estilos.css        Estilos, animaciones, movimiento reducido e impresión
-js/contenido.js        Los 24 días, los extras, los imprimibles y los cupones
-js/ilustraciones.js    Escenas SVG dibujadas con código, el mapa y los íconos
+js/contenido.js        Los 24 días, los extras, los imprimibles, los cupones y las piezas del nacimiento
+js/ilustraciones.js    Escenas SVG, el mapa sobre la pintura, las figuras del nacimiento y los íconos
 js/imprimibles.js      Las 12 hojas para imprimir (SVG tamaño carta)
 js/app.js              Estado, calendario, mapa, diálogos, celebración y ajustes
+img/belen-noche.jpg    Pintura del mapa y de la bienvenida
+img/pergamino.jpg      Pergamino con sello de cera
+img/pesebre.jpg        Cuarto del pesebre para el nacimiento
 img/icono.svg          Ícono de la app
 manifest.webmanifest   Datos para instalarla en la pantalla de inicio
 ```
 
 Para cambiar un día, edita su entrada en `js/contenido.js`. Las escenas se eligen por nombre (`escena: 'visita'`) y están en `CB.escenas` dentro de `js/ilustraciones.js`.
+
+Las tres pinturas (`img/*.jpg`) se generaron con inteligencia artificial para esta app. Las figuras del nacimiento están dibujadas con código encima del cuarto del pesebre.
