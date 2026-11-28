@@ -6,10 +6,14 @@ El 24 de diciembre se abre una celebración especial del nacimiento de Jesús co
 
 ## Cómo abrirla
 
-No necesita instalar nada ni encender un servidor.
+En internet: https://michellepolo.github.io/Navidad-app-cristiana/
+
+En la computadora no necesita instalar nada ni encender un servidor:
 
 1. Abre la carpeta del proyecto.
 2. Haz doble clic en `index.html`.
+
+Los links de regalo que se crean desde el archivo local solo abren en esa computadora. Para enviar regalos de verdad, usen la app publicada.
 
 Funciona en el navegador del celular, la tableta o la computadora. Las fuentes vienen de Google Fonts (Playfair Display para los títulos, Andika para leer y Patrick Hand para lo escrito a mano); sin internet, la app sigue funcionando con fuentes del sistema.
 
@@ -97,9 +101,17 @@ Extras: 25, Los pastores contaron la noticia (Lucas 2:17–20); 26, Los sabios s
 - Diálogos nativos con foco controlado, navegación con teclado (flechas en la celebración) y textos alternativos en las ilustraciones.
 - Opción de letra grande y lectura en voz alta.
 
-## Publicarla en internet (opcional)
+## En internet
 
-Es un sitio estático, así que sirve GitHub Pages: en el repositorio, ve a **Settings → Pages**, elige la rama `main` y la carpeta `/ (root)`. Si el repositorio es privado, GitHub Pages requiere un plan de pago.
+La app está publicada con GitHub Pages:
+
+```text
+https://michellepolo.github.io/Navidad-app-cristiana/
+```
+
+Cada cambio que se sube a la rama `main` se publica solo en uno o dos minutos. El archivo `.nojekyll` le dice a GitHub que publique los archivos tal cual. Para probar otro día en línea, agrega `?hoy=2026-12-07` al final del link.
+
+Si algún día la app se muda a otro sitio, los links de regalo que ya se compartieron siguen apuntando a esta dirección. Por eso conviene dejar aquí una página que redirija, conservando lo que va después de `#`.
 
 ## Estructura
 
