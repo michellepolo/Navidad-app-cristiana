@@ -20,20 +20,34 @@
     return {
       version: 1, bienvenida: false, familia: { nombre: '' }, modo: 'diciembre', inicio: null,
       completados: {}, notas: {}, cartas: {}, firma: '',
+      regalo: null,
+      envio: { para: '', de: '', firma: '', cartas: {} },
       ajustes: { sonido: true, movimiento: 'auto', letraGrande: false, biblia: 'NVI', vistaPrevia: false }
     };
+  }
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const txt = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+  function limpiarCartas(c) {
+    const r = {};
+    Object.keys(obj(c)).forEach((k) => {
+      const n = Number(k), v = c[k];
+      if (Number.isInteger(n) && n >= 1 && n <= 24 && typeof v === 'string' && v.trim()) r[n] = v.trim().slice(0, 400);
+    });
+    return r;
   }
   function normalizar(o) {
     const d = porDefecto();
     if (!o || typeof o !== 'object') return d;
-    const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    const e = obj(o.envio), r = o.regalo && typeof o.regalo === 'object' ? o.regalo : null;
     return Object.assign(d, o, {
       familia: Object.assign(d.familia, obj(o.familia)),
       ajustes: Object.assign(d.ajustes, obj(o.ajustes)),
       completados: obj(o.completados),
       notas: obj(o.notas),
-      cartas: obj(o.cartas),
-      firma: typeof o.firma === 'string' ? o.firma.slice(0, 60) : '',
+      cartas: limpiarCartas(o.cartas),
+      firma: txt(o.firma, 60),
+      regalo: r ? { de: txt(r.de, 60), para: txt(r.para, 60), fecha: txt(r.fecha, 30) } : null,
+      envio: { para: txt(e.para, 60), de: txt(e.de, 60), firma: txt(e.firma, 60), cartas: limpiarCartas(e.cartas) },
       modo: o.modo === 'hoy' ? 'hoy' : 'diciembre'
     });
   }
@@ -57,6 +71,8 @@
     }
   }
   let estado = cargar();
+  /* Mientras se ve la vista previa de un regalo, las cartas salen del borrador en vez del camino propio. */
+  let previa = null;
 
   /* ---------- Fechas ---------- */
   const params = new URLSearchParams(location.search);
@@ -88,7 +104,7 @@
   const abierto = (n) => { const c = calendario(); return n <= 24 ? n <= c.abiertos : c.extras; };
   function fechaDe(n) {
     if (n > 24) return 'Estrella sorpresa';
-    if (estado.modo === 'hoy' && estado.inicio) {
+    if (!previa && estado.modo === 'hoy' && estado.inicio) {
       const d = deIso(estado.inicio);
       d.setDate(d.getDate() + n - 1);
       return fmtLargo.format(d);
@@ -343,19 +359,43 @@
       <div class="actividad"><p class="actividad-etiqueta">${I(tipo.icono)}${tipo.nombre}: idea para hacer en casa</p><p>${esc(d.actividad.texto)}</p>
       ${imp ? `<button class="btn-secundario" type="button" data-imprimir="${imp.id}">${I('imprimir')}Imprimir «${esc(imp.titulo)}»</button>` : ''}</div></li>`);
     pasos.push(`<li><h3 class="paso-titulo"><span class="paso-num">5</span>Oramos</h3><p class="oracion">${esc(d.oracion)}</p></li>`);
-    return `<ol class="pasos">${pasos.join('')}</ol>` + htmlCarta(d.n) +
-      (d.nota ? `<aside class="nota" aria-label="¿Lo dice la Biblia?"><h3>${I('pregunta')}¿Lo dice la Biblia?</h3><p>${esc(d.nota)}</p></aside>` : '') +
+    const nota = d.nota ? `<aside class="nota" aria-label="¿Lo dice la Biblia?"><h3>${I('pregunta')}¿Lo dice la Biblia?</h3><p>${esc(d.nota)}</p></aside>` : '';
+    if (previa) {
+      return `<ol class="pasos">${pasos.join('')}</ol>` + htmlCarta(d.n) + nota +
+        `<div class="previa-fin"><p>Aquí la familia escribe su tesoro del día y enciende la estrella.</p>
+          <button class="btn-principal" type="button" data-accion="cerrar">${I('izquierda')}Volver a escribir cartas</button></div>`;
+    }
+    return `<ol class="pasos">${pasos.join('')}</ol>` + htmlCarta(d.n) + nota +
       `<div class="tesoro"><label for="nota-${d.n}">Nuestro tesoro de hoy <span>(opcional)</span></label>
         <p class="ayuda" id="ayuda-nota-${d.n}">Escriban su respuesta o algo por lo que dan gracias. Se guardará como una estrella en «Nuestro cielo».</p>
         <textarea id="nota-${d.n}" data-nota="${d.n}" maxlength="160" rows="2" aria-describedby="ayuda-nota-${d.n}">${esc(estado.notas[d.n] || '')}</textarea></div>
       <div class="completar" data-completar="${d.n}">${htmlCompletar(d.n)}</div>`;
   }
-  const cartaDe = (n) => (estado.cartas[n] || '').trim();
+  /* «de los abuelos», «de la tía Ana», «del abuelo Juan», «de Michelle» */
+  const ARTICULO = /^(el|la|los|las|tu|tus|su|sus|mi|mis)\s/i;
+  /* «Los abuelos» → «los abuelos» dentro de una frase; los nombres propios quedan igual. */
+  const minusArticulo = (nombre) => {
+    const t = (nombre || '').trim();
+    return ARTICULO.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  };
+  function conDe(nombre) {
+    const t = minusArticulo(nombre);
+    if (!t) return '';
+    if (/^el\s/.test(t)) return 'del ' + t.slice(3);
+    return 'de ' + t;
+  }
+  const fuenteCartas = () => previa || { cartas: estado.cartas, firma: estado.firma, de: estado.regalo ? estado.regalo.de : '' };
+  const cartaDe = (n) => (fuenteCartas().cartas[n] || '').trim();
+  const cartaPropia = (n) => (estado.cartas[n] || '').trim();
+  function firmaCartas() {
+    const f = fuenteCartas();
+    return f.firma.trim() || (f.de.trim() ? 'Con amor, ' + minusArticulo(f.de) : 'Con amor, su familia');
+  }
   function htmlCarta(n) {
     const t = cartaDe(n);
     if (!t) return '';
     return `<aside class="carta" aria-label="Carta de la familia"><p class="carta-etiqueta">Una carta para hoy</p>` +
-      `<p class="carta-texto">${esc(t)}</p><p class="carta-firma">${esc(estado.firma.trim() || 'Con amor, su familia')}</p></aside>`;
+      `<p class="carta-texto">${esc(t)}</p><p class="carta-firma">${esc(firmaCartas())}</p></aside>`;
   }
   function htmlCompletar(n) {
     if (estado.completados[n]) {
@@ -367,7 +407,7 @@
   function textoVoz(d) {
     const carta = d.n ? cartaDe(d.n) : '';
     return `${d.titulo}. ${d.historia} Para pensar: ${d.pensar} Conversemos: ${d.pregunta} Para hacer: ${d.actividad.texto} Oremos: ${d.oracion}` +
-      (carta ? ` Una carta para hoy: ${carta} ${estado.firma.trim() || 'Con amor, su familia'}.` : '');
+      (carta ? ` Una carta para hoy: ${carta} ${firmaCartas()}.` : '');
   }
 
   let ultimoFoco = null;
@@ -390,6 +430,7 @@
   }
   function alCerrar() {
     Voz.parar();
+    previa = null;
     if (!$$('dialog').some((d) => d.open)) document.documentElement.classList.remove('con-dialogo');
     if (/^#dia-/.test(location.hash)) {
       if (navegoDesdeApp) history.back();
@@ -403,10 +444,19 @@
     if (destino && destino.isConnected) destino.focus({ preventScroll: true });
   }
 
-  function abrirDia(n) {
+  const etiquetaCerrar = () => (previa ? 'Cerrar la vista previa' : 'Cerrar y volver al camino');
+
+  /* Vista previa de un día del regalo que se está preparando: no exige que el día esté abierto ni guarda nada. */
+  function verPrevia(n) {
+    const e = estado.envio;
+    previa = { cartas: e.cartas, firma: e.firma, de: e.de };
+    abrirDia(n, true);
+  }
+
+  function abrirDia(n, enPrevia) {
     const d = diaN(n);
     if (!d) return;
-    if (!abierto(n)) {
+    if (!enPrevia && !abierto(n)) {
       Sonido.tocar('cerrada', { dur: 0.5, vol: 0.04 });
       avisar(d.extra ? 'Esta estrella sorpresa se enciende al completar el día 24.' : `Esta estrella se enciende el ${fechaDe(n)}. ¡Falta poquito!`);
       const b = $(`.estrella[data-dia="${n}"]`);
@@ -414,20 +464,21 @@
       if (/^#dia-/.test(location.hash)) history.replaceState(null, '', '#camino');
       return;
     }
-    if (d.celebracion) { abrirCelebracion(0); return; }
+    if (d.celebracion) { abrirCelebracion(enPrevia ? totalPaginas() - 1 : 0); return; }
     const dlg = $('#dlg-dia');
     dlg.dataset.n = n;
-    if (!estado.completados[n]) {
+    if (enPrevia || !estado.completados[n]) {
       Sonido.tocar('abrir', { vol: 0.025, dur: 0.8 });
       dlg.classList.add('en-sobre');
       dlg.innerHTML = `<div class="sobre">
-        <div class="sobre-barra"><button class="btn-icono" type="button" data-accion="cerrar" aria-label="Cerrar y volver al camino">${I('cerrar')}</button></div>
+        <div class="sobre-barra"><button class="btn-icono" type="button" data-accion="cerrar" aria-label="${etiquetaCerrar()}">${I('cerrar')}</button>
+          ${previa ? `<p class="previa-aviso">Vista previa: así verán el día ${d.n}</p>` : ''}</div>
         <div class="sobre-centro">
           <p class="sobre-fecha">${d.extra ? 'Después de Navidad' : esc(fechaDe(d.n))}</p>
           <h2 class="sobre-titulo" id="dia-titulo">${d.extra ? 'Estrella sorpresa' : 'Día ' + d.n}</h2>
           <button class="sobre-pergamino" type="button" data-accion="abrir-pergamino" aria-label="Romper el sello y leer la historia"><img src="img/pergamino.jpg" alt="" width="760" height="495"></button>
           <p class="sobre-ayuda" aria-hidden="true">Toquen el sello para abrir</p>
-          ${cartaDe(n) ? '<p class="sobre-carta">Hoy hay una carta de su familia adentro</p>' : ''}
+          ${cartaDe(n) ? `<p class="sobre-carta">Hoy hay una carta ${esc(conDe(fuenteCartas().de) || 'de su familia')} adentro</p>` : ''}
         </div></div>`;
       abrirDialogo(dlg);
       dlg.scrollTop = 0;
@@ -463,7 +514,7 @@
     dlg.classList.remove('en-sobre');
     dlg.innerHTML = `<div class="hd${entra && !reducido() ? ' entra' : ''}">
       <div class="hd-barra">
-        <button class="btn-icono" type="button" data-accion="cerrar" aria-label="Cerrar y volver al camino">${I('cerrar')}</button>
+        <button class="btn-icono" type="button" data-accion="cerrar" aria-label="${etiquetaCerrar()}">${I('cerrar')}</button>
         <p class="hd-fecha">${d.extra ? 'Estrella sorpresa' : 'Día ' + d.n}<span>${d.extra ? 'Después de Navidad' : esc(fechaDe(d.n))}</span></p>
         ${botonVoz()}
       </div>
@@ -543,15 +594,15 @@
       </div>`;
     } else {
       lectura = textoVoz(d);
-      cuerpo = estado.completados[24] ? htmlFinal() : `<section class="cel-familia" aria-labelledby="cel-fam-t"><h2 id="cel-fam-t">Ahora, en familia</h2>${htmlPasos(d, 2)}</section>`;
+      cuerpo = estado.completados[24] && !previa ? htmlFinal() : `<section class="cel-familia" aria-labelledby="cel-fam-t"><h2 id="cel-fam-t">Ahora, en familia</h2>${htmlPasos(d, 2)}</section>`;
     }
     dlg.classList.toggle('gloria', i >= 1 && i <= d.paginas.length);
     const puntos = Array.from({ length: total }, (_, k) => `<span ${k === i ? 'aria-current="step"' : ''}></span>`).join('');
     dlg.innerHTML = `<div class="cel">
       ${i === d.paginas.length ? lluviaHTML() : ''}
       <div class="cel-barra">
-        <button class="btn-icono" type="button" data-accion="cerrar" aria-label="Cerrar y volver al camino">${I('cerrar')}</button>
-        <p class="hd-fecha">Día 24: ¡Jesús nació!<span>Página ${i + 1} de ${total}</span></p>
+        <button class="btn-icono" type="button" data-accion="cerrar" aria-label="${etiquetaCerrar()}">${I('cerrar')}</button>
+        <p class="hd-fecha">Día 24: ¡Jesús nació!<span>${previa ? 'Vista previa, ' : ''}Página ${i + 1} de ${total}</span></p>
         ${botonVoz()}
       </div>
       <div class="cel-pagina" ${entra ? 'data-entra' : ''} data-lectura="${esc(lectura)}">${cuerpo}</div>
@@ -602,6 +653,7 @@
       <div class="acciones">
         <button class="btn-principal" type="button" data-imprimir="certificado">${I('imprimir')}Imprimir certificado</button>
         <button class="btn-secundario" type="button" data-accion="ver-sorpresas">${I('estrella')}Ver estrellas sorpresa</button>
+        <button class="btn-secundario" type="button" data-accion="ir-preparar">${I('corazon')}Regalar este camino a otra familia</button>
         <button class="btn-secundario" type="button" data-accion="cerrar">Volver al camino</button>
       </div></div>`;
   }
@@ -717,10 +769,48 @@
       <button class="interruptor" type="button" role="switch" id="${id}" aria-checked="${activo}" aria-labelledby="${id}-t"></button></div>`;
   }
   let diaCarta = null;
+  let verCartasRegalo = false;
   function htmlCartasDias() {
-    const con = CB.DIAS.filter((d) => cartaDe(d.n));
+    const con = CB.DIAS.filter((d) => cartaPropia(d.n));
     if (!con.length) return '<li>Ninguno todavía</li>';
     return con.map((d) => `<li class="si">${d.n}</li>`).join('');
+  }
+  function htmlPanelCartas() {
+    const r = estado.regalo;
+    const total = CB.DIAS.filter((d) => cartaPropia(d.n)).length;
+    if (r && !verCartasRegalo) {
+      return `<section class="panel" aria-labelledby="cartas-t">
+        <h2 id="cartas-t">Cartas para los niños</h2>
+        <p>${total ? `${total === 1 ? 'Una carta' : total + ' cartas'} ${esc(conDe(r.de) || 'de su familia')} ${total === 1 ? 'los espera' : 'los esperan'} en el camino. Cada una se abre en su día, dentro del pergamino.` : 'Este camino llegó como regalo, sin cartas.'}</p>
+        <button class="btn-texto" type="button" data-accion="ver-cartas-regalo">Leer y cambiar las cartas</button>
+      </section>`;
+    }
+    return `<section class="panel" aria-labelledby="cartas-t">
+        <h2 id="cartas-t">Cartas para los niños</h2>
+        <p>Escriban una nota corta para un día: un ánimo, un recuerdo o una promesa. Aparece escrita a mano al final de la historia, y el pergamino les avisa que hay carta adentro.</p>
+        <div class="cartas-editor">
+          <div class="ajuste"><label for="carta-dia">¿Para qué día?</label>
+            <select id="carta-dia">${CB.DIAS.map((d) => `<option value="${d.n}" ${d.n === diaCarta ? 'selected' : ''}>Día ${d.n}: ${esc(d.titulo)}${cartaPropia(d.n) ? ' (con carta)' : ''}</option>`).join('')}</select></div>
+          <div class="ajuste"><label for="carta-texto">La carta</label>
+            <textarea id="carta-texto" maxlength="400" rows="4" placeholder="Hoy pensé en ustedes cuando…">${esc(estado.cartas[diaCarta] || '')}</textarea></div>
+          <div class="ajuste"><label for="carta-firma">Firma para todas las cartas</label>
+            <input id="carta-firma" type="text" maxlength="60" autocomplete="off" placeholder="Con amor, mamá y papá" value="${esc(estado.firma)}"></div>
+          <p class="ajuste-ayuda">Se guarda sola mientras escriben. Días con carta:</p>
+          <ul class="cartas-dias" id="cartas-dias">${htmlCartasDias()}</ul>
+        </div>
+      </section>`;
+  }
+  function htmlPanelRegalar() {
+    const e = estado.envio;
+    const n = CB.DIAS.filter((d) => (e.cartas[d.n] || '').trim()).length;
+    const enCurso = n || e.para.trim();
+    return `<section class="panel panel--regalo" aria-labelledby="regalar-t">
+        <h2 id="regalar-t">Regalen este camino</h2>
+        <p>${enCurso
+          ? `Están preparando un camino${e.para.trim() ? ' para ' + esc(e.para.trim()) : ''}${n ? `, con ${n === 1 ? 'una carta' : n + ' cartas'}` : ''}.`
+          : 'Preparen un camino con cartas para otra familia, como nietos, sobrinos o ahijados, y envíenselo con un link.'}</p>
+        <a class="btn-principal" href="#preparar">${I('corazon')}${enCurso ? 'Seguir preparando' : 'Preparar un regalo'}</a>
+      </section>`;
   }
   function pintarFamilia() {
     if (diaCarta === null) diaCarta = Math.min(24, siguienteN());
@@ -740,20 +830,9 @@
         ${htmlCieloFamilia()}
       </section>
 
-      <section class="panel" aria-labelledby="cartas-t">
-        <h2 id="cartas-t">Cartas para los niños</h2>
-        <p>Escriban una nota corta para un día: un ánimo, un recuerdo o una promesa. Aparece escrita a mano al final de la historia, y el pergamino les avisa que hay carta adentro.</p>
-        <div class="cartas-editor">
-          <div class="ajuste"><label for="carta-dia">¿Para qué día?</label>
-            <select id="carta-dia">${CB.DIAS.map((d) => `<option value="${d.n}" ${d.n === diaCarta ? 'selected' : ''}>Día ${d.n}: ${esc(d.titulo)}${cartaDe(d.n) ? ' (con carta)' : ''}</option>`).join('')}</select></div>
-          <div class="ajuste"><label for="carta-texto">La carta</label>
-            <textarea id="carta-texto" maxlength="400" rows="4" placeholder="Hoy pensé en ustedes cuando…">${esc(estado.cartas[diaCarta] || '')}</textarea></div>
-          <div class="ajuste"><label for="carta-firma">Firma para todas las cartas</label>
-            <input id="carta-firma" type="text" maxlength="60" autocomplete="off" placeholder="Con amor, mamá y papá" value="${esc(estado.firma)}"></div>
-          <p class="ajuste-ayuda">Se guarda sola mientras escriben. Días con carta:</p>
-          <ul class="cartas-dias" id="cartas-dias">${htmlCartasDias()}</ul>
-        </div>
-      </section>
+      ${htmlPanelCartas()}
+
+      ${htmlPanelRegalar()}
 
       <section class="panel" aria-labelledby="adultos-t">
         <h2 id="adultos-t">Para los adultos</h2>
@@ -908,58 +987,341 @@
     setTimeout(() => enfocarEstrella(1, true), 200);
   }
 
+  /* ---------- Regalar el camino ----------
+   * Quien regala escribe las cartas aquí (estado.envio, separado de las cartas de su propio camino).
+   * El link lleva todo dentro, comprimido, después de «#regalo=». Lo que va después de # nunca
+   * llega a ningún servidor: se lee solo en el teléfono que abre el link. */
+  let diaEnvio = 1;
+  let tEnvio;
+  let ultimoLink = '';
+  const cartaEnvio = (n) => (estado.envio.cartas[n] || '').trim();
+  const totalEnvio = () => CB.DIAS.filter((d) => cartaEnvio(d.n)).length;
+  const textoCuentaEnvio = () => `${totalEnvio()} de 24 días con carta`;
+  const firmaSugerida = () => (estado.envio.de.trim() ? 'Con amor, ' + minusArticulo(estado.envio.de) : 'Con amor, …');
+  /* Guarda lo que quedó pendiente de escribir (también al cerrar la pestaña). */
+  function guardarEnvio() {
+    if (!tEnvio) return;
+    clearTimeout(tEnvio);
+    tEnvio = null;
+    guardar();
+  }
+
+  function htmlDiasEnvio() {
+    return CB.DIAS.map((d) => {
+      const con = !!cartaEnvio(d.n);
+      return `<li><button type="button" class="prep-dia${con ? ' con' : ''}" data-dia-envio="${d.n}" aria-pressed="${d.n === diaEnvio}" aria-label="Día ${d.n}${con ? ', con carta' : ''}">${d.n}</button></li>`;
+    }).join('');
+  }
+  function htmlEditorEnvio() {
+    const d = diaN(diaEnvio);
+    const t = estado.envio.cartas[diaEnvio] || '';
+    return `<div class="prep-dia-info">
+        <p class="prep-num">Día ${d.n}</p>
+        <h3 class="prep-titulo">${esc(d.titulo)}</h3>
+        <p class="prep-ref">Ese día leen ${esc(d.ref)}</p>
+      </div>
+      <div class="carta carta--editable">
+        <label class="carta-etiqueta" for="env-carta">Una carta para hoy</label>
+        <textarea id="env-carta" maxlength="400" rows="5" placeholder="Hoy pensé en ustedes cuando…" aria-describedby="env-ayuda">${esc(t)}</textarea>
+        <input class="carta-firma-campo" id="env-firma" type="text" maxlength="60" autocomplete="off" aria-label="Firma, la misma en todas las cartas" placeholder="${esc(firmaSugerida())}" value="${esc(estado.envio.firma)}">
+      </div>
+      <p class="ajuste-ayuda prep-ayuda" id="env-ayuda"><span id="env-letras">${t.length}</span> de 400 letras. La firma es la misma en todas las cartas. Todo se guarda solo.</p>
+      <div class="prep-acciones">
+        <button class="btn-secundario" type="button" data-previa="${d.n}">${I('ojo')}Ver cómo se ve</button>
+        ${d.n < 24
+          ? `<button class="btn-principal" type="button" data-accion="dia-envio-siguiente">Seguir con el día ${d.n + 1}${I('derecha')}</button>`
+          : `<button class="btn-principal" type="button" data-accion="ir-enviar">Listo, crear el link${I('derecha')}</button>`}
+      </div>`;
+  }
+  function pintarPreparar() {
+    const e = estado.envio;
+    $('#vista-preparar').innerHTML = `<div class="libro">
+      <a class="volver" href="#familia">${I('izquierda')}Familia</a>
+      <header class="vista-cabecera"><h1 id="titulo-preparar">Regalen este camino</h1>
+        <p>Escriban cartas para los días que quieran y envíen el link. La familia que lo recibe abre cada carta en su día, dentro del pergamino y junto con la historia de la Biblia.</p></header>
+
+      <section class="panel" aria-labelledby="prep-quien-t">
+        <h2 id="prep-quien-t">¿Para quién es?</h2>
+        <div class="prep-quien">
+          <div class="ajuste"><label for="env-para">Para</label>
+            <input id="env-para" type="text" maxlength="60" autocomplete="off" placeholder="Sofía y Mateo" value="${esc(e.para)}"></div>
+          <div class="ajuste"><label for="env-de">De parte de</label>
+            <input id="env-de" type="text" maxlength="60" autocomplete="off" placeholder="Los abuelos" value="${esc(e.de)}"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="prep-cartas-t">
+        <div class="prep-cabeza"><h2 id="prep-cartas-t">Las cartas</h2><p class="prep-cuenta" id="prep-cuenta">${textoCuentaEnvio()}</p></div>
+        <div class="prep-progreso" aria-hidden="true"><span id="prep-progreso" style="width:${(totalEnvio() / 24) * 100}%"></span></div>
+        <p>Elijan un día. No hace falta escribir las 24: los días sin carta igual tienen su historia.</p>
+        <ul class="prep-dias" id="prep-dias" aria-label="Días del camino">${htmlDiasEnvio()}</ul>
+        <div class="prep-editor" id="prep-editor">${htmlEditorEnvio()}</div>
+      </section>
+
+      <section class="panel" aria-labelledby="prep-enviar-t" id="prep-enviar">
+        <h2 id="prep-enviar-t">Enviar</h2>
+        <p>Creen el link cuando quieran, aunque falten cartas. Si después cambian algo, creen uno nuevo.</p>
+        <button class="btn-principal" type="button" data-accion="crear-link" id="btn-crear-link">${I('corazon')}Crear el link</button>
+        <div class="prep-link" id="prep-link" aria-live="polite"></div>
+        <p class="ajuste-ayuda">Las cartas viajan dentro del link y no se guardan en ningún servidor. Cualquiera que tenga el link puede leerlas.</p>
+      </section>
+    </div>`;
+  }
+  function elegirDiaEnvio(n, escribir) {
+    diaEnvio = Math.max(1, Math.min(24, n));
+    $$('#prep-dias [data-dia-envio]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.diaEnvio) === diaEnvio)));
+    $('#prep-editor').innerHTML = htmlEditorEnvio();
+    if (escribir) {
+      const ed = $('#prep-editor');
+      ed.scrollIntoView({ block: 'start', behavior: reducido() ? 'auto' : 'smooth' });
+      $('#env-carta').focus({ preventScroll: true });
+    }
+  }
+  function linkDesactualizado() {
+    const c = $('#prep-link');
+    if (!c || !c.dataset.listo) return;
+    c.dataset.listo = '';
+    ultimoLink = '';
+    $('#btn-crear-link').hidden = false;
+    c.innerHTML = '<p class="prep-nota">Cambiaron algo después de crear el link. Créenlo otra vez para que lleve los cambios.</p>';
+  }
+  function enlazarPreparar() {
+    const v = $('#vista-preparar');
+    v.addEventListener('input', (ev) => {
+      const t = ev.target, e = estado.envio;
+      if (t.id === 'env-para') e.para = t.value.slice(0, 60);
+      else if (t.id === 'env-de') {
+        e.de = t.value.slice(0, 60);
+        const f = $('#env-firma');
+        if (f) f.placeholder = firmaSugerida();
+      } else if (t.id === 'env-firma') e.firma = t.value.slice(0, 60);
+      else if (t.id === 'env-carta') {
+        const val = t.value.slice(0, 400);
+        if (val.trim()) e.cartas[diaEnvio] = val; else delete e.cartas[diaEnvio];
+        $('#env-letras').textContent = val.length;
+        const b = $(`#prep-dias [data-dia-envio="${diaEnvio}"]`);
+        if (b) {
+          b.classList.toggle('con', !!val.trim());
+          b.setAttribute('aria-label', `Día ${diaEnvio}${val.trim() ? ', con carta' : ''}`);
+        }
+        $('#prep-cuenta').textContent = textoCuentaEnvio();
+        $('#prep-progreso').style.width = (totalEnvio() / 24) * 100 + '%';
+      } else return;
+      linkDesactualizado();
+      clearTimeout(tEnvio);
+      tEnvio = setTimeout(guardarEnvio, 300);
+    });
+    v.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-dia-envio]');
+      if (b) elegirDiaEnvio(Number(b.dataset.diaEnvio), false);
+    });
+  }
+
+  const aB64 = (bytes) => {
+    let s = '';
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const deB64 = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  async function pasarPor(bytes, Corriente) {
+    const flujo = new Blob([bytes]).stream().pipeThrough(new Corriente('deflate'));
+    return new Uint8Array(await new Response(flujo).arrayBuffer());
+  }
+  /* «1» = comprimido; «0» = sin comprimir, para navegadores sin CompressionStream. */
+  async function empacar(datos) {
+    const bytes = new TextEncoder().encode(JSON.stringify(datos));
+    if (window.CompressionStream) {
+      try { return '1' + aB64(await pasarPor(bytes, CompressionStream)); } catch (e) { /* se envía sin comprimir */ }
+    }
+    return '0' + aB64(bytes);
+  }
+  async function desempacar(t) {
+    const bytes = deB64(t.slice(1));
+    const plano = t[0] === '1' ? await pasarPor(bytes, DecompressionStream) : bytes;
+    return JSON.parse(new TextDecoder().decode(plano));
+  }
+  const baseApp = () => location.href.split('#')[0].split('?')[0];
+
+  async function crearLink() {
+    const e = estado.envio;
+    const cartas = {};
+    CB.DIAS.forEach((d) => { const t = cartaEnvio(d.n); if (t) cartas[d.n] = t; });
+    const n = Object.keys(cartas).length;
+    ultimoLink = baseApp() + '#regalo=' + await empacar({ v: 1, p: e.para.trim(), d: e.de.trim(), f: e.firma.trim(), c: cartas });
+    const puedeCompartir = typeof navigator.share === 'function';
+    const caja = $('#prep-link');
+    caja.dataset.listo = '1';
+    caja.innerHTML = `<label for="env-link">Link para ${esc(e.para.trim() || 'la familia')}</label>
+      <input id="env-link" class="campo" type="text" readonly value="${esc(ultimoLink)}">
+      <p class="ajuste-ayuda">Lleva ${n === 0 ? 'el camino sin cartas' : n === 1 ? 'una carta' : n + ' cartas'}.</p>
+      <div class="acciones-fila">
+        ${puedeCompartir ? `<button class="btn-principal" type="button" data-accion="compartir-link">${I('corazon')}Enviar</button>` : ''}
+        <button class="${puedeCompartir ? 'btn-secundario' : 'btn-principal'}" type="button" data-accion="copiar-link">Copiar link</button>
+      </div>
+      ${location.protocol === 'file:' ? '<p class="prep-nota">Por ahora este link solo abre en esta computadora. Cuando la app esté publicada en internet, servirá en cualquier teléfono.</p>' : ''}`;
+    $('#btn-crear-link').hidden = true;
+    $('button', caja).focus();
+    Sonido.tocar('hecho', { vol: 0.025, paso: 0.07, dur: 0.9 });
+  }
+  function textoCompartir() {
+    const e = estado.envio;
+    const para = e.para.trim(), de = conDe(e.de);
+    return `${para ? 'Para ' + para + ': ' : ''}Camino a Belén, 24 días para descubrir a Jesús.${de ? ' Un regalo ' + de + ', con cartas escondidas en el camino.' : ''}`;
+  }
+  async function copiarLink() {
+    if (!ultimoLink) return;
+    let ok = false;
+    try { await navigator.clipboard.writeText(ultimoLink); ok = true; } catch (e) {
+      const i = $('#env-link');
+      if (i) { i.select(); try { ok = document.execCommand('copy'); } catch (x) { ok = false; } }
+    }
+    avisar(ok ? 'Link copiado. Péguenlo en WhatsApp, en un correo o en un mensaje.' : 'No se pudo copiar. Mantengan presionado el link para copiarlo.', 4200);
+  }
+  async function compartirLink() {
+    if (!ultimoLink) return;
+    try { await navigator.share({ title: 'Camino a Belén', text: textoCompartir(), url: ultimoLink }); } catch (e) {
+      if (e && e.name !== 'AbortError') copiarLink();
+    }
+  }
+  function irAPreparar(dlg) {
+    if (dlg && dlg.id === 'dlg-bienvenida') { estado.bienvenida = true; guardar(); dlg.close(); }
+    if (/^#dia-/.test(location.hash)) { history.replaceState(null, '', '#preparar'); enrutar(); } else location.hash = '#preparar';
+  }
+
+  /* ---------- Recibir un regalo ---------- */
+  function limpiarRegalo(o) {
+    if (!o || o.v !== 1) return null;
+    return { para: txt(o.p, 60).trim(), de: txt(o.d, 60).trim(), firma: txt(o.f, 60).trim(), cartas: limpiarCartas(o.c) };
+  }
+  async function recibirRegalo(t) {
+    let r = null;
+    try { r = limpiarRegalo(await desempacar(t)); } catch (e) { r = null; }
+    if (!r) {
+      history.replaceState(null, '', '#camino');
+      avisar('Este link de regalo no se pudo abrir. Pidan que se lo envíen otra vez.', 6000);
+      if (!estado.bienvenida) abrirBienvenida();
+      return;
+    }
+    abrirRegalo(r);
+  }
+
   /* ---------- Bienvenida ---------- */
+  const htmlPasosBienvenida = () => `<ol class="bv-pasos">
+        <li>Cada día se enciende una estrella en el camino de Nazaret a Belén.</li>
+        <li>La tocan, rompen el sello del pergamino y leen juntos una historia corta de la Biblia.</li>
+        <li>Conversan, hacen una actividad y oran. Son de 3 a 5 minutos.</li>
+        <li>Con cada estrella llega algo nuevo a su nacimiento. La noche del 24, el niño Jesús.</li>
+      </ol>`;
+  function htmlCamposBienvenida() {
+    const enDic = hoy().getMonth() === 11;
+    return `<label>¿Cómo se llama su familia?
+          <input class="campo" name="nombre" type="text" maxlength="40" autocomplete="off" placeholder="Por ejemplo: Pérez" value="${esc(estado.familia.nombre)}"></label>
+        <fieldset><legend>¿Cuándo empiezan?</legend>
+          <div class="opciones">
+            <label class="opcion"><input type="radio" name="modo" value="diciembre" checked><span><strong>Del 1 al 24 de diciembre</strong>${enDic ? 'Las estrellas de los días que ya pasaron están listas para abrir.' : 'Una estrella por día hasta Nochebuena.'}</span></label>
+            <label class="opcion"><input type="radio" name="modo" value="hoy"><span><strong>Desde hoy</strong>Una estrella por día, empezando hoy.</span></label>
+          </div></fieldset>`;
+  }
+  function aplicarCamposBienvenida(form) {
+    const f = new FormData(form);
+    estado.familia.nombre = String(f.get('nombre') || '').trim().slice(0, 40);
+    estado.modo = f.get('modo') === 'hoy' ? 'hoy' : 'diciembre';
+    if (estado.modo === 'hoy') estado.inicio = aIso(hoy());
+  }
   function abrirBienvenida() {
     const dlg = $('#dlg-bienvenida');
-    const enDic = hoy().getMonth() === 11;
     dlg.innerHTML = `<div class="bv">
       <header class="bv-cabeza">
         <h1 class="bv-titulo" id="bv-titulo"><small>Camino a</small><em>Belén</em></h1>
         <p class="bv-sub">24 días para descubrir a Jesús</p>
       </header>
       <div class="bv-tarjeta">
-      <ol class="bv-pasos">
-        <li>Cada día se enciende una estrella en el camino de Nazaret a Belén.</li>
-        <li>La tocan, rompen el sello del pergamino y leen juntos una historia corta de la Biblia.</li>
-        <li>Conversan, hacen una actividad y oran. Son de 3 a 5 minutos.</li>
-        <li>Con cada estrella llega algo nuevo a su nacimiento. La noche del 24, el niño Jesús.</li>
-      </ol>
+      ${htmlPasosBienvenida()}
       <form class="bv-form" method="dialog">
-        <label>¿Cómo se llama su familia?
-          <input class="campo" name="nombre" type="text" maxlength="40" autocomplete="off" placeholder="Por ejemplo: Pérez" value="${esc(estado.familia.nombre)}"></label>
-        <fieldset><legend>¿Cuándo empiezan?</legend>
-          <div class="opciones">
-            <label class="opcion"><input type="radio" name="modo" value="diciembre" checked><span><strong>Del 1 al 24 de diciembre</strong>${enDic ? 'Las estrellas de los días que ya pasaron están listas para abrir.' : 'Una estrella por día hasta Nochebuena.'}</span></label>
-            <label class="opcion"><input type="radio" name="modo" value="hoy"><span><strong>Desde hoy</strong>Una estrella por día, empezando hoy.</span></label>
-          </div></fieldset>
+        ${htmlCamposBienvenida()}
         <button class="btn-principal btn-encender" type="submit">${I('estrella')}Comenzar el camino</button>
         <p class="bv-nota">Su progreso se guarda solo en este dispositivo.</p>
-      </form></div></div>`;
+      </form>
+      <p class="bv-regalar">¿Quieren preparar este camino con cartas para otra familia?
+        <button class="btn-texto" type="button" data-accion="ir-preparar">Preparar un regalo</button></p>
+      </div></div>`;
     $('form', dlg).addEventListener('submit', (e) => {
       e.preventDefault();
-      const f = new FormData(e.target);
-      estado.familia.nombre = String(f.get('nombre') || '').trim().slice(0, 40);
-      estado.modo = f.get('modo') === 'hoy' ? 'hoy' : 'diciembre';
-      if (estado.modo === 'hoy') estado.inicio = aIso(hoy());
+      aplicarCamposBienvenida(e.target);
       estado.bienvenida = true;
       guardar();
       dlg.close();
       refrescar();
       setTimeout(() => enfocarEstrella(siguienteN(), true), 120);
     });
-    dlg.addEventListener('cancel', (e) => e.preventDefault(), { once: true });
+    dlg.oncancel = (e) => e.preventDefault();
     abrirDialogo(dlg);
+    enfocarTituloBienvenida(dlg);
+  }
+
+  /* Lo que ve la familia que abre un link de regalo. */
+  function abrirRegalo(r) {
+    const dlg = $('#dlg-bienvenida');
+    const n = Object.keys(r.cartas).length;
+    const nuevo = !estado.bienvenida;
+    const reemplaza = Object.keys(estado.cartas).length > 0 && JSON.stringify(estado.cartas) !== JSON.stringify(r.cartas);
+    const desc = n
+      ? `Hay ${n === 1 ? 'una carta escondida' : n + ' cartas escondidas'} en el camino. Cada una se abre en su día, junto con una historia de la Biblia.`
+      : 'Cada día se abre una historia corta de la Biblia para leer en familia.';
+    dlg.innerHTML = `<div class="bv">
+      <header class="bv-cabeza">
+        ${r.para ? `<p class="bv-para">Para ${esc(r.para)}</p>` : ''}
+        <h1 class="bv-titulo" id="bv-titulo"><small>Camino a</small><em>Belén</em></h1>
+        <p class="bv-sub">${r.de ? 'Un regalo ' + esc(conDe(r.de)) : '24 días para descubrir a Jesús'}</p>
+      </header>
+      <div class="bv-tarjeta">
+        <p class="bv-regalo">${desc}</p>
+        ${nuevo ? htmlPasosBienvenida() : ''}
+        <form class="bv-form">
+          ${nuevo ? htmlCamposBienvenida() : ''}
+          <button class="btn-principal btn-encender" type="submit">${I('estrella')}${nuevo ? 'Comenzar el camino' : 'Guardar el regalo'}</button>
+          ${nuevo ? '' : '<button class="btn-secundario" type="button" data-accion="cerrar-regalo">Ahora no</button>'}
+          <p class="bv-nota">${reemplaza ? 'Estas cartas reemplazan las que tenían en este dispositivo. ' : ''}Todo se guarda solo en este dispositivo.</p>
+        </form>
+      </div></div>`;
+    $('form', dlg).addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (nuevo) aplicarCamposBienvenida(e.target);
+      estado.cartas = r.cartas;
+      estado.firma = r.firma;
+      estado.regalo = { de: r.de, para: r.para, fecha: new Date().toISOString() };
+      estado.bienvenida = true;
+      verCartasRegalo = false;
+      guardar();
+      history.replaceState(null, '', '#camino');
+      dlg.close();
+      mostrarVista('camino');
+      refrescar();
+      avisar(n ? `¡Listo! ${n === 1 ? 'La carta ya está' : 'Las cartas ya están'} en su camino.` : '¡Listo! Su camino está preparado.', 4200);
+      setTimeout(() => enfocarEstrella(siguienteN(), true), 120);
+    });
+    dlg.oncancel = (e) => { if (nuevo) e.preventDefault(); };
+    abrirDialogo(dlg);
+    enfocarTituloBienvenida(dlg);
+  }
+  /* showModal enfoca el primer campo y baja hasta él; la bienvenida debe empezar arriba, con la pintura. */
+  function enfocarTituloBienvenida(dlg) {
+    const t = $('#bv-titulo', dlg);
+    t.setAttribute('tabindex', '-1');
+    t.focus({ preventScroll: true });
+    dlg.scrollTop = 0;
   }
 
   /* ---------- Navegación ---------- */
   let vistaActual = 'camino';
-  const VISTAS = ['camino', 'nacimiento', 'imprimibles', 'familia'];
+  const VISTAS = ['camino', 'nacimiento', 'imprimibles', 'familia', 'preparar'];
   function pintarPestanas() {
     const datos = { camino: ['camino', 'Camino'], nacimiento: ['pesebre', 'Nacimiento'], imprimibles: ['hoja', 'Imprimir'], familia: ['casa', 'Familia'] };
+    const actual = vistaActual === 'preparar' ? 'familia' : vistaActual;
     $$('.pestanas a').forEach((a) => {
       const v = a.dataset.vista;
       a.innerHTML = `${I(datos[v][0])}<span>${datos[v][1]}</span>`;
-      if (v === vistaActual) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      if (v === actual) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
   }
   function mostrarVista(v) {
@@ -970,6 +1332,7 @@
     if (v === 'imprimibles' && !imprimiblesPintados) pintarImprimibles();
     if (v === 'familia') pintarFamilia();
     if (v === 'nacimiento') pintarNacimiento();
+    if (v === 'preparar') pintarPreparar();
     pintarPestanas();
     pintarGuia();
     if (cambio) {
@@ -979,6 +1342,11 @@
   }
   function enrutar() {
     const h = location.hash.replace('#', '') || 'camino';
+    if (h.indexOf('regalo=') === 0) {
+      mostrarVista('camino');
+      recibirRegalo(h.slice(7));
+      return;
+    }
     const m = /^dia-(\d+)$/.exec(h);
     if (m) {
       mostrarVista('camino');
@@ -1018,6 +1386,12 @@
       if (imp) { imprimir(imp.dataset.imprimir); return; }
       const ver = e.target.closest('[data-ver-pieza]');
       if (ver) { verPieza(ver.dataset.verPieza); return; }
+      const prev = e.target.closest('[data-previa]');
+      if (prev) {
+        prev.focus({ preventScroll: true }); /* Safari no enfoca botones al tocarlos: así el foco vuelve aquí al cerrar */
+        verPrevia(Number(prev.dataset.previa));
+        return;
+      }
       const tesoro = e.target.closest('[data-tesoro]');
       if (tesoro) {
         const n = Number(tesoro.dataset.tesoro), d = diaN(n);
@@ -1051,10 +1425,26 @@
           if (dlg) cerrarDialogo(dlg);
           setTimeout(() => enfocarEstrella(25, true), 300);
           break;
+        case 'ir-preparar': irAPreparar(dlg); break;
+        case 'dia-envio-siguiente': elegirDiaEnvio(diaEnvio + 1, true); break;
+        case 'ir-enviar': {
+          $('#prep-enviar').scrollIntoView({ block: 'start', behavior: reducido() ? 'auto' : 'smooth' });
+          $('#btn-crear-link').focus({ preventScroll: true });
+          break;
+        }
+        case 'crear-link': crearLink(); break;
+        case 'copiar-link': copiarLink(); break;
+        case 'compartir-link': compartirLink(); break;
+        case 'cerrar-regalo': if (dlg) dlg.close(); break;
+        case 'ver-cartas-regalo':
+          verCartasRegalo = true;
+          pintarFamilia();
+          $('#carta-dia').focus();
+          break;
         case 'exportar': exportar(); break;
         case 'importar': $('#aj-archivo').click(); break;
         case 'borrar':
-          if (confirm('¿Borrar todo el progreso? Se apagarán las estrellas y se borrarán los tesoros de su familia.')) {
+          if (confirm('¿Borrar todo el progreso? Se apagarán las estrellas y se borrarán los tesoros y las cartas.')) {
             estado = porDefecto();
             guardar(); aplicarAjustes(); refrescar();
             location.hash = '#camino';
@@ -1087,7 +1477,9 @@
     ['#dlg-dia', '#dlg-celebracion'].forEach((s) => $(s).addEventListener('close', alCerrar));
     $('#dlg-bienvenida').addEventListener('close', () => {
       if (!$$('dialog').some((d) => d.open)) document.documentElement.classList.remove('con-dialogo');
+      if (/^#regalo=/.test(location.hash)) history.replaceState(null, '', '#camino');
     });
+    window.addEventListener('pagehide', guardarEnvio);
 
     document.addEventListener('keydown', (e) => {
       const cel = $('#dlg-celebracion');
@@ -1111,6 +1503,7 @@
     mqMovimiento.addEventListener && mqMovimiento.addEventListener('change', aplicarAjustes);
     if (Voz.ok) speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', () => {});
     enlazarFamilia();
+    enlazarPreparar();
   }
 
   /* ---------- Inicio ---------- */
@@ -1126,7 +1519,7 @@
       enfocarEstrella(siguienteN(), false);
       requestAnimationFrame(() => document.documentElement.classList.add('listo'));
     });
-    if (!estado.bienvenida) abrirBienvenida();
+    if (!estado.bienvenida && !/^#regalo=/.test(location.hash)) abrirBienvenida();
     if (!almacenOk) avisar('Este navegador no deja guardar el progreso.', 6000);
   }
 

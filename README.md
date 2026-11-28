@@ -20,6 +20,7 @@ Funciona en el navegador del celular, la tableta o la computadora. Las fuentes v
 - **Cada día**: historia (paráfrasis de la Biblia con su referencia y un enlace para leerla en BibleGateway), una idea para pensar, una pregunta para conversar, una actividad, una oración corta, la carta de la familia (si escribieron una) y un espacio para guardar lo que dijo cada niño ("Nuestro tesoro").
 - **Nuestro nacimiento**: cada estrella encendida trae algo al pesebre. Son 13 luces en la ventana y 11 figuras de Lucas 2 (ángeles, María, José, pastores, ovejas y los pañales). La noche del 24 llega el niño Jesús. Al tocar una pieza de la lista, se ilumina en la escena.
 - **Cartas para los niños**: en Familia, los papás escriben una nota para cualquier día. Aparece escrita a mano al final de la historia, y el pergamino avisa que hay carta.
+- **Regalen este camino**: en Familia → Preparar un regalo (o desde la bienvenida), alguien que vive en otra casa, como los abuelos o un padrino, escribe "Para" y "De", elige los días y escribe una carta en cada uno. Con "Ver cómo se ve" abre el pergamino y la hoja del día tal como los verá la familia, sin marcar nada. Al final, "Crear el link" arma un link para enviar por WhatsApp o copiar. Quien lo abre ve "Para Sofía y Mateo, un regalo de los abuelos", y las cartas quedan guardadas en su camino.
 - **Día 24**: un cuento de 5 páginas con Lucas 2, la página "Jesus is the reason for the season" con lluvia de estrellas, y un cierre con el nacimiento completo y el cielo de la familia.
 - **Después del 24**: dos estrellas extra, los pastores (Lucas 2:17–20) y los sabios (Mateo 2:1–11).
 - **Para imprimir**: 12 hojas (calendario de estrellas, páginas para colorear, corona, cupones de bondad, frasco de gratitud, tarjetas "Dios con nosotros", laberinto, adorno de estrella y certificado con el nombre de la familia).
@@ -31,6 +32,10 @@ Funciona en el navegador del celular, la tableta o la computadora. Las fuentes v
 Todo queda en el navegador (`localStorage`, clave `camino-a-belen:v1`), incluidas las cartas de la familia. No hay cuentas ni servidores, y nada sale del dispositivo. Para pasar el progreso a otro teléfono, usen **Familia → Descargar copia** y luego **Recuperar copia** en el otro.
 
 Si se borran los datos del navegador, se pierde el progreso. Por eso conviene guardar una copia de vez en cuando.
+
+### Cómo viajan las cartas de un regalo
+
+El link de regalo lleva las cartas dentro, comprimidas, después de `#regalo=`. Los navegadores no envían a ningún servidor lo que va después de `#`, así que las cartas no pasan por ningún servidor. A cambio, cualquiera que tenga el link puede leerlas. Las cartas que alguien prepara para regalar se guardan aparte de las cartas de su propio camino. Si cambian algo después de crear el link, hay que crearlo otra vez.
 
 ## Cuándo se abre cada estrella
 
