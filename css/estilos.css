@@ -57,6 +57,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--oro-2); outline-offset: 3px; border-radius: 8px; }
+/* Títulos que reciben el foco por código (al abrir un diálogo): no se navega a ellos con Tab, así que no llevan recuadro. */
+[tabindex="-1"]:focus { outline: none; }
 
 .sr {
   position: absolute !important; width: 1px; height: 1px; overflow: hidden;
@@ -646,6 +648,19 @@ dialog.cerrando { animation: bajar .18s ease-in forwards; }
 .bv-form fieldset { border: 0; padding: 0; margin: 0; }
 .bv-form legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .bv-nota { margin: 0; font-size: .875rem; color: var(--tinta-2); text-align: center; }
+/* En pantallas anchas la pintura (vertical) no se estira a todo el ancho: va en una columna,
+   como el mapa, para que Belén quede siempre bajo el título sin importar el tamaño de la ventana. */
+@media (min-width: 640px) {
+  .bienvenida { background: radial-gradient(120% 90% at 50% 0%, #1c2c5e 0%, #0c1533 55%, #080f2b 100%); }
+  .bv {
+    width: min(100% - 48px, 560px); margin: 28px auto; padding: 24px 24px 28px; border-radius: 30px;
+    background:
+      linear-gradient(180deg, rgba(8, 16, 47, .1) 0%, rgba(8, 16, 47, 0) 18%, rgba(8, 16, 47, .3) 32%, rgba(8, 16, 47, .9) 52%),
+      #0c1533 url("../img/belen-noche.jpg") center top / 100% auto no-repeat;
+    box-shadow: 0 34px 70px -34px #000, 0 0 0 1px rgba(246, 236, 214, .12);
+  }
+  .bv-cabeza { min-height: 0; height: 360px; padding-top: 8px; }
+}
 
 /* ---------- Pergamino del día (antes de abrir) ---------- */
 .hoja-dia.en-sobre {
